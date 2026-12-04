@@ -1,0 +1,47 @@
+name: Limpiar historial (una sola vez)
+
+# Reinicia el historial de main dejando SOLO la versión actual (cifrada).
+# Respaldo completo del historial: en el PC del usuario (tablero_privado/respaldo_github).
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: "Escribe BORRAR para reiniciar el historial"
+        required: true
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: arvolution-sync
+  cancel-in-progress: false
+
+jobs:
+  limpiar:
+    if: github.event.inputs.confirmar == 'BORRAR'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Revisar que no quede nada sin cifrar
+        run: |
+          if ls data | grep -v '\.bin$'; then echo "Hay datos sin cifrar en data/"; exit 1; fi
+          test -f app.bin && test -f index.html && test -f sync/cifrado.py
+          git ls-files | sort > /tmp/antes.txt
+          wc -l /tmp/antes.txt
+
+      - name: Reiniciar historial
+        run: |
+          git config user.name "tablero-bot"
+          git config user.email "tablero-bot@users.noreply.github.com"
+          ANTES=$(git rev-parse HEAD)
+          git checkout -q --orphan limpio
+          git commit -q -m "Tablero privado: historial reiniciado (respaldo completo en el PC del usuario)"
+          git ls-files | sort > /tmp/despues.txt
+          diff /tmp/antes.txt /tmp/despues.txt && echo "Mismos archivos que antes"
+          test "$(git rev-parse HEAD^{tree})" = "$(git rev-parse $ANTES^{tree})" && echo "Mismo contenido exacto"
+          git push --force origin limpio:main
+          echo "Listo: main tiene 1 commit"

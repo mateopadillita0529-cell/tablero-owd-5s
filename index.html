@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="referrer" content="no-referrer">
+<title>Tablero</title>
+<style>html,body{margin:0;height:100%;background:#0d1117;color:#8b949e;font:16px system-ui,-apple-system,"Segoe UI",sans-serif}
+#m{display:flex;height:100%;align-items:center;justify-content:center;text-align:center;padding:2em;box-sizing:border-box}</style>
+</head>
+<body>
+<div id="m">Cargando…</div>
+<script>
+addEventListener("hashchange",()=>location.reload());
+(async()=>{
+  const m=document.getElementById("m"),no=()=>{m.textContent="Equipo no autorizado."};
+  if(window.top!==window.self){m.textContent="";return}
+  const h=location.hash,limpiar=()=>history.replaceState(null,"",location.pathname+location.search);
+  let k="";
+  if(h==="#salir"){try{localStorage.removeItem("tbk")}catch(e){}limpiar();m.textContent="Este equipo ya no está autorizado.";return}
+  const x=h.match(/^#k=([A-Za-z0-9_-]{22,43})$/);
+  if(x){k=x[1];try{localStorage.setItem("tbk",k);if(localStorage.getItem("tbk")===k)limpiar()}catch(e){}}
+  if(!k){try{k=localStorage.getItem("tbk")||""}catch(e){}}
+  if(!k||!window.crypto||!crypto.subtle)return no();
+  try{
+    const b=Uint8Array.from(atob(k.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-k.length%4)%4)),c=>c.charCodeAt(0));
+    const key=await crypto.subtle.importKey("raw",b,"AES-GCM",false,["decrypt"]);
+    const r=await fetch("app.bin?_="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;
+    const u=new Uint8Array(await r.arrayBuffer());if(u[0]!==84||u[1]!==66||u[2]!==49)throw 0;
+    const gz=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(3,15)},key,u.slice(15));
+    const html=await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    window.__tbkRaw=k;
+    document.open();document.write(html);document.close();
+  }catch(e){no()}
+})();
+</script>
+</body>
+</html>
