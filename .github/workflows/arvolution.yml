@@ -40,6 +40,7 @@ jobs:
         env:
           ARVOLUTION_EMAIL: ${{ secrets.ARVOLUTION_EMAIL }}
           ARVOLUTION_PASSWORD: ${{ secrets.ARVOLUTION_PASSWORD }}
+          ARVOLUTION_COOKIE: ${{ secrets.ARVOLUTION_COOKIE }}
         run: |
           if [ -n "${{ github.event.inputs.solo }}" ]; then
             python sync/arvolution_sync.py --solo ${{ github.event.inputs.solo }}
