@@ -70,8 +70,25 @@ jobs:
           if ls data/*.bin >/dev/null 2>&1; then git add data/*.bin; fi
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos"
-          else
-            git commit -m "Datos Arvolution $(TZ=America/Bogota date '+%Y-%m-%d %H:%M')"
-            git pull --rebase --quiet || true
-            git push
+            exit 0
           fi
+          BASE=$(git rev-parse HEAD)
+          MSG="Datos Arvolution $(TZ=America/Bogota date '+%Y-%m-%d %H:%M')"
+          git commit -q -m "$MSG"
+          CAMBIOS=$(git diff --name-only "$BASE" HEAD)
+          GUARDA=$(mktemp -d)
+          for f in $CAMBIOS; do if [ -f "$f" ]; then mkdir -p "$GUARDA/$(dirname "$f")"; cp "$f" "$GUARDA/$f"; fi; done
+          # si alguien publicó mientras tanto, se toma lo último del repo y se aplican encima SOLO los archivos que cambió esta corrida
+          for i in 1 2 3 4 5; do
+            if git push -q origin HEAD:main; then echo "Publicado"; exit 0; fi
+            echo "Otro cambio llegó primero; reintento $i"
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            for f in $CAMBIOS; do
+              if [ -f "$GUARDA/$f" ]; then cp "$GUARDA/$f" "$f"; git add "$f"; elif [ -f "$f" ]; then git rm -q "$f"; fi
+            done
+            if git diff --cached --quiet; then echo "Nada nuevo que publicar"; exit 0; fi
+            git commit -q -m "$MSG"
+            sleep $((i*3))
+          done
+          echo "No se pudo publicar después de 5 intentos"; exit 1
