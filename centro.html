@@ -19,7 +19,7 @@
   .vista.on{opacity:1;visibility:visible;transition:opacity .35s ease}
 
   /* ---- Selector flotante ---- */
-  #dock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;
+  #dock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;width:max-content;max-width:96vw;
     display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;
     background:var(--pill);border:1px solid var(--line);
     box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(8px);
@@ -28,7 +28,7 @@
   #dock.top{top:14px;bottom:auto}
   .tab{appearance:none;border:0;cursor:pointer;border-radius:999px;
     padding:12px 22px;min-height:52px;display:flex;align-items:center;gap:10px;
-    font:700 20px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;
+    font:700 20px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;
     color:var(--mut);background:transparent;transition:background .2s,color .2s}
   .tab .ico{font-size:20px}
   .tab.on{color:#101521;background:var(--acc)}
