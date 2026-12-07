@@ -120,6 +120,10 @@
         <span class="led" id="led"></span>
         <div><b id="tvTxt">Buscando el televisor…</b><small id="tvSub">&nbsp;</small></div>
       </div>
+      <div id="tvVieja" class="hide" style="margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(245,179,1,.12);border:1px solid rgba(245,179,1,.4);font-size:14px">
+        El televisor tiene una versión anterior del selector.
+        <button class="btn prim" id="btnAct2" style="width:100%;margin-top:8px">⬆ Actualizar ahora</button>
+      </div>
     </div>
 
     <div class="card">
@@ -247,6 +251,8 @@
         <button class="chip" data-pos="arriba" style="flex:1">Selector arriba</button>
       </div>
       <button class="btn prim" id="btnRec" style="width:100%">⟳ Recargar el televisor</button>
+      <button class="btn" id="btnAct" style="width:100%;margin-top:10px">⬆ Actualizar versión del televisor</button>
+      <div class="ayuda">"Actualizar" trae los cambios nuevos del selector; el TV sale de pantalla completa y vuelve con el primer toque.</div>
       <div class="ayuda">Los cambios llegan al televisor en unos 5 segundos.</div>
     </div>
   </section>
@@ -382,6 +388,7 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
       led.className = 'led ' + (vivo?'on':'off');
       $('#tvTxt').textContent = vivo ? 'Televisor conectado' : 'Televisor sin señal';
       $('#tvSub').textContent = (tv.vista? 'Mostrando ' + nombres[tv.vista] + ' · ' : '') + 'última señal ' + hace(ms);
+      $('#tvVieja').classList.toggle('hide', !(vivo && verPublicada && tv.ver !== verPublicada));
     }else{
       led.className='led off'; $('#tvTxt').textContent='El televisor aún no se ha conectado';
       $('#tvSub').textContent='Abre centro.html en el televisor';
@@ -405,6 +412,14 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
     estado && (estado.pos=b.dataset.pos); pintar(); mandar({pos:b.dataset.pos}, 'Selector '+b.dataset.pos);
   }));
   $('#btnRec').addEventListener('click',()=>mandar({recargar:true}, 'El televisor se recargará'));
+  const actualizar = ()=>mandar({actualizar:true}, 'El televisor se actualizará · tócalo para volver a pantalla completa');
+  $('#btnAct').addEventListener('click', actualizar);
+  $('#btnAct2').addEventListener('click', actualizar);
+  // versión publicada del selector, para avisar si el TV quedó con una anterior
+  let verPublicada = null;
+  fetch('centro.html?_='+Date.now(), {cache:'no-store'}).then(r=>r.text()).then(t=>{
+    const m = /VERSION_CENTRO\s*=\s*'([^']+)'/.exec(t); verPublicada = m ? m[1] : null; pintar();
+  }).catch(()=>{});
 
   // mandos internos de cada tablero
   const valor = v => v==='true' ? true : v==='false' ? false : /^\d+$/.test(v) ? +v : v;

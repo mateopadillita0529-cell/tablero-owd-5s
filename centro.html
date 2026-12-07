@@ -96,6 +96,7 @@ const VISTAS = [
   { id:'img',   nombre:'Imágenes',         ico:'🖼️', src:null }   // la llena el control remoto
 ];
 // Control remoto (control.html). Si URL queda vacía, el control está apagado.
+const VERSION_CENTRO = '2026-12-07-v5';   // cambia en cada actualización
 const REMOTO = {
   url:   'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HBmCIny1nRrVS1-hP7_WpxPNr_26EerxE8STflWeyq7w/exec',
   token: '4ItpkbaOpOHDM-INSumqyA3QWJWebhIA',
@@ -295,7 +296,7 @@ const REMOTO = {
     let ultSeq = +store.get('rseq','-1'), ultRec = store.get('rrec',null), fallos = 0;
     async function revisar(){
       try{
-        const u = REMOTO.url + '?a=estado&t=' + encodeURIComponent(REMOTO.token) + '&vista=' + actual + '&_=' + Date.now();
+        const u = REMOTO.url + '?a=estado&t=' + encodeURIComponent(REMOTO.token) + '&vista=' + actual + '&ver=' + encodeURIComponent(VERSION_CENTRO) + '&_=' + Date.now();
         const r = await fetch(u, {cache:'no-store'});
         const j = await r.json();
         if(!j.ok) throw new Error(j.error||'error');
@@ -313,6 +314,9 @@ const REMOTO = {
             if(st.pos){ store.set('pos', st.pos); aplicarPos(st.pos); }
           }
         }
+        const act = String(st.actualiza||0);
+        if(store.get('ract', null) === null) store.set('ract', act);
+        else if(store.get('ract') !== act){ store.set('ract', act); location.reload(); return; }
         if(ultRec === null){ ultRec = String(st.recarga||0); store.set('rrec', ultRec); }
         else if(String(st.recarga||0) !== ultRec){
           ultRec = String(st.recarga||0);
@@ -332,29 +336,40 @@ const REMOTO = {
     const docDe = id => { try{ return $('#f_'+id).contentDocument; }catch(e){ return null; } };
     const esperar = ms => new Promise(r=>setTimeout(r, ms));
     const clic = el => { if(el){ el.click(); return true; } return false; };
+    const visible = (d, sel) => { const l = [...d.querySelectorAll(sel)]; return l.find(b=>b.offsetParent!==null) || l[0] || null; };
 
-    async function listo(id, prueba, max=40){
-      for(let i=0;i<max;i++){ const d = docDe(id); if(d && prueba(d)) return d; await esperar(500); }
+    async function listo(id, prueba, max=60){
+      for(let i=0;i<max;i++){
+        const d = docDe(id);
+        if(d && prueba(d)){
+          if(!d.__ccListo){ await esperar(2500); d.__ccListo = true; }   // primera vez: deja que el tablero termine de cargar
+          return d;
+        }
+        await esperar(500);
+      }
       return null;
     }
 
     async function aplicar5s(p, campos){
       const d = await listo('5s', d=>d.querySelector('[data-m]'));
       if(!d) return false;
-      const q = s => d.querySelector(s);
+      const q = s => visible(d, s);
+      // la sección va primero: al cambiar de pantalla el tablero reinicia algunos filtros
+      campos = campos.slice().sort((x,y)=> (x==='sec'?-1:0) - (y==='sec'?-1:0));
       for(const k of campos){
         if(k==='sec'){
           const sub = {owd:'owd', hall:'hall', eval:'eval', rut:'rut', acc:'acc'}[p.sec];
           if(sub) clic(q(`[data-v="${sub}"]`)); else clic(q(`[data-m="${p.sec}"]`));
           // cerrar menús que hayan quedado abiertos
           try{ d.body.click(); }catch(e){}
+          await esperar(700);
         }
         if(k==='g') clic(q(`[data-g="${p.g}"]`));
         if(k==='a') clic(q(`[data-a="${p.a}"]`));
-        if(k==='mes'){ const ms = d.querySelectorAll('[data-mk]'); clic(ms[p.mes]); try{ d.body.click(); }catch(e){} }
+        if(k==='mes'){ const ms = d.querySelectorAll('[data-mk]'); clic(ms[p.mes]); try{ d.body.click(); }catch(e){} await esperar(700); }
         if(k==='tema'){ const claro = d.body.classList.contains('light'); if(claro !== (p.tema==='claro')) clic(q('#tgTheme')); }
         if(k==='auto'){ const b = q('#tgAuto'); if(b && b.classList.contains('on') !== !!p.auto) clic(b); }
-        await esperar(150);
+        await esperar(250);
       }
       return true;
     }
@@ -374,7 +389,7 @@ const REMOTO = {
       return true;
     }
 
-    const TODOS = { p5:['tema','mes','g','a','sec','auto'], tc:['cd','alerta','sonido','detenidos'] };
+    const TODOS = { p5:['sec','tema','mes','g','a','auto'], tc:['cd','alerta','sonido','detenidos'] };
     async function aplicar(clave, p, todo){
       if(!p) return;
       const campos = todo ? TODOS[clave].filter(k=>p.hasOwnProperty(k)) : (p.ult||[]);
