@@ -15,7 +15,7 @@
 addEventListener("hashchange",()=>location.reload());
 (async()=>{
   const m=document.getElementById("m"),no=()=>{m.textContent="Equipo no autorizado."};
-  if(window.top!==window.self){m.textContent="";return}
+  if(window.top!==window.self){let ajeno=true;try{ajeno=window.top.location.origin!==location.origin}catch(e){}if(ajeno){m.textContent="";return}}
   const h=location.hash,limpiar=()=>history.replaceState(null,"",location.pathname+location.search);
   let k="";
   if(h==="#salir"){try{localStorage.removeItem("tbk")}catch(e){}limpiar();m.textContent="Este equipo ya no está autorizado.";return}
