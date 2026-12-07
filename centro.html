@@ -60,6 +60,23 @@
   #rem{width:9px;height:9px;border-radius:50%;margin:0 8px 0 2px;background:#4a5570;display:none}
   #rem.on{display:block;background:var(--acc2);box-shadow:0 0 8px var(--acc2)}
   #rem.off{display:block}
+  /* ---- Vista de imágenes ---- */
+  #f_img{overflow:hidden;background:#05080f}
+  .imgVacia{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    color:var(--mut);font-size:60px}
+  .imgVacia b{font:700 30px "Barlow Condensed";letter-spacing:.04em;color:var(--txt)}
+  .imgVacia span{font-size:18px}
+  .lienzo{position:absolute;inset:0;opacity:0;transition:opacity .9s ease}
+  .lienzo.on{opacity:1}
+  .cuadro{position:relative;overflow:hidden;background:#05080f}
+  .cuadro .fondo{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(36px) brightness(.45);transform:scale(1.1)}
+  .cuadro img{position:absolute;inset:0;width:100%;height:100%;object-position:center}
+  .cuadro .tit{position:absolute;left:0;right:0;bottom:0;padding:40px 28px 22px;
+    background:linear-gradient(transparent,rgba(0,0,0,.75));font:700 30px "Barlow Condensed";letter-spacing:.03em;color:#fff}
+  .lienzo.una .cuadro,.lienzo.pres .cuadro{position:absolute;inset:0}
+  .lienzo.mosaico{display:grid;gap:8px;padding:8px}
+  .lienzo.mosaico .tit{font-size:22px;padding:28px 16px 12px}
+  .carga{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:20px}
   /* aviso si una vista no carga */
   .aviso{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;
     color:var(--mut);font-size:18px;z-index:1}
@@ -75,7 +92,8 @@
 <script>
 const VISTAS = [
   { id:'5s',    nombre:'5S · OWD',        ico:'📊', src:'index.html' },
-  { id:'torre', nombre:'Torre de Control', ico:'🛰️', src:'torre.html' }
+  { id:'torre', nombre:'Torre de Control', ico:'🛰️', src:'torre.html' },
+  { id:'img',   nombre:'Imágenes',         ico:'🖼️', src:null }   // la llena el control remoto
 ];
 // Control remoto (control.html). Si URL queda vacía, el control está apagado.
 const REMOTO = {
@@ -129,6 +147,13 @@ const REMOTO = {
   // ---- Crear iframes (ambos se cargan una vez y siguen vivos) ----
   const marcos = $('#marcos');
   VISTAS.forEach(v=>{
+    if(!v.src){
+      const d = document.createElement('div');
+      d.className = 'vista'; d.id = 'f_'+v.id;
+      d.innerHTML = '<div class="imgVacia">🖼️<b>Sin imágenes seleccionadas</b><span>Elígelas desde el control remoto</span></div>';
+      marcos.appendChild(d);
+      return;
+    }
     const f = document.createElement('iframe');
     f.className = 'vista';
     f.id = 'f_'+v.id;
@@ -160,9 +185,12 @@ const REMOTO = {
     try{ $('#f_'+id).contentWindow.dispatchEvent(new Event('resize')) }catch(e){}
     reiniciarRotacion();
   }
+  // la rotación salta "Imágenes" si no hay ninguna seleccionada
+  window.__hayImgs = false;
   function siguiente(){
-    const i = VISTAS.findIndex(v=>v.id===actual);
-    mostrar(VISTAS[(i+1)%VISTAS.length].id);
+    const vs = VISTAS.filter(v=>v.src || window.__hayImgs || v.id===actual);
+    const i = vs.findIndex(v=>v.id===actual);
+    mostrar(vs[(i+1)%vs.length].id);
   }
 
   dock.addEventListener('click', e=>{
@@ -180,7 +208,7 @@ const REMOTO = {
   ['pointerdown','pointermove','keydown'].forEach(ev=>document.addEventListener(ev, despertar, {passive:true}));
   dock.addEventListener('pointerenter', despertar);
   // Los toques dentro de los tableros también despiertan el selector (mismo origen)
-  VISTAS.forEach(v=>{
+  VISTAS.filter(v=>v.src).forEach(v=>{
     const f = $('#f_'+v.id);
     f.addEventListener('load', ()=>{
       try{
@@ -262,6 +290,7 @@ const REMOTO = {
         if(!j.ok) throw new Error(j.error||'error');
         const st = j.estado;
         fallos = 0; punto.className = 'on';
+        pintarImagenes(st.img);
         if(st.seq !== ultSeq){
           ultSeq = st.seq; store.set('rseq', st.seq);
           if(st.seq > 0){
@@ -281,6 +310,65 @@ const REMOTO = {
         if(++fallos >= 3) punto.className = 'off';
       }
     }
+    // ---------- Imágenes ----------
+    const cacheImg = {};               // id -> {data, nombre}
+    let firmaImg = '', tPres = null;
+    function traerImg(id){
+      if(cacheImg[id]) return Promise.resolve(cacheImg[id]);
+      const u = REMOTO.url + '?a=img&t=' + encodeURIComponent(REMOTO.token) + '&id=' + encodeURIComponent(id);
+      return fetch(u).then(r=>r.json()).then(j=>{ if(!j.ok) throw 0; cacheImg[id] = {data:j.data, nombre:j.nombre}; return cacheImg[id]; });
+    }
+    function cuadro(im, cfg){
+      const c = document.createElement('div'); c.className = 'cuadro';
+      if(cfg.ajuste !== 'cover'){ const f = document.createElement('div'); f.className='fondo'; f.style.backgroundImage = `url("${im.data}")`; c.appendChild(f); }
+      const i = new Image(); i.src = im.data; i.alt = im.nombre||''; i.style.objectFit = cfg.ajuste==='cover' ? 'cover' : 'contain'; c.appendChild(i);
+      if(cfg.titulo && im.nombre){ const t = document.createElement('div'); t.className='tit'; t.textContent = im.nombre; c.appendChild(t); }
+      return c;
+    }
+    function nuevoLienzo(clase){
+      const caja = $('#f_img');
+      const l = document.createElement('div'); l.className = 'lienzo ' + clase;
+      caja.appendChild(l);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        l.classList.add('on');
+        [...caja.querySelectorAll('.lienzo, .imgVacia, .carga')].forEach(o=>{ if(o!==l){ o.classList.remove('on'); setTimeout(()=>o.remove(), 1000); } });
+      }));
+      return l;
+    }
+    async function pintarImagenes(cfg){
+      if(!cfg) return;
+      const firma = JSON.stringify(cfg);
+      if(firma === firmaImg) return;
+      firmaImg = firma;
+      clearInterval(tPres);
+      const caja = $('#f_img');
+      const ids = (cfg.ids||[]).slice();
+      window.__hayImgs = ids.length > 0;
+      if(!ids.length){
+        caja.innerHTML = '<div class="imgVacia">🖼️<b>Sin imágenes seleccionadas</b><span>Elígelas desde el control remoto</span></div>';
+        return;
+      }
+      let lista;
+      try{ lista = await Promise.all(ids.map(traerImg)); }catch(e){ firmaImg=''; return; }   // se reintenta en la siguiente revisión
+      if(firma !== firmaImg) return;   // llegó otra orden mientras cargaba
+      const modo = cfg.modo || 'una';
+      if(modo === 'mosaico'){
+        const n = Math.min(lista.length, 12);
+        const col = n<=1?1 : n<=4?2 : n<=9?3 : 4;
+        const l = nuevoLienzo('mosaico');
+        l.style.gridTemplateColumns = `repeat(${col},1fr)`;
+        l.style.gridTemplateRows = `repeat(${Math.ceil(n/col)},1fr)`;
+        lista.slice(0,n).forEach(im=>l.appendChild(cuadro(im,cfg)));
+      }else if(modo === 'pres' && lista.length > 1){
+        let k = 0;
+        const paso = ()=>{ const l = nuevoLienzo('pres'); l.appendChild(cuadro(lista[k % lista.length], cfg)); k++; };
+        paso();
+        tPres = setInterval(paso, (cfg.seg||10)*1000);
+      }else{
+        const l = nuevoLienzo('una'); l.appendChild(cuadro(lista[0], cfg));
+      }
+    }
+
     revisar();
     setInterval(revisar, REMOTO.cadaSeg*1000);
   }

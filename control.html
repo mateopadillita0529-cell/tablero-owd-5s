@@ -51,10 +51,10 @@
   .tv .led.off{background:var(--bad)}
   .tv b{font-size:17px}
   .tv small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
-  .vistas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .vistas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .vbtn{appearance:none;cursor:pointer;border:2px solid var(--line);background:var(--card2);color:var(--txt);
-    border-radius:16px;padding:18px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;
-    font:700 19px "Barlow Condensed";letter-spacing:.04em;text-transform:uppercase;transition:.15s}
+    border-radius:16px;padding:16px 6px;text-align:center;line-height:1.05;display:flex;flex-direction:column;align-items:center;gap:8px;
+    font:700 16px "Barlow Condensed";letter-spacing:.04em;text-transform:uppercase;transition:.15s}
   .vbtn .ico{font-size:34px}
   .vbtn.on{border-color:var(--acc);background:rgba(245,179,1,.12);color:var(--acc)}
   .vbtn:active{transform:scale(.97)}
@@ -76,6 +76,18 @@
     padding:18px 16px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
   #hoja .btn{flex:none;text-align:left}
   .ayuda{color:var(--mut);font-size:13px;line-height:1.4;margin-top:6px}
+  .sublbl{font:700 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:4px 0 8px}
+  .galeria{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}
+  .ft{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--card2);border:2px solid transparent;cursor:pointer;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .ft img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+  .ft.sel{border-color:var(--acc)}
+  .ft .n{position:absolute;top:6px;right:6px;min-width:24px;height:24px;border-radius:12px;background:var(--acc);color:#141a26;
+    font:700 14px/24px Barlow;text-align:center;padding:0 6px}
+  .ft .nm{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 4px;font-size:11px;color:#fff;
+    background:linear-gradient(transparent,rgba(0,0,0,.8));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hojaImg input{font:500 16px Barlow;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .btn.peligro{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -115,7 +127,41 @@
       <div class="vistas">
         <button class="vbtn" data-vista="5s"><span class="ico">📊</span>5S · OWD</button>
         <button class="vbtn" data-vista="torre"><span class="ico">🛰️</span>Torre de Control</button>
+        <button class="vbtn" data-vista="img"><span class="ico">🖼️</span>Imágenes</button>
       </div>
+    </div>
+
+    <div class="card" id="cImg">
+      <div class="lbl">Imágenes <span id="imgCuenta" style="float:right;text-transform:none;letter-spacing:0"></span></div>
+      <label class="btn" style="display:block;text-align:center;margin-bottom:12px">
+        ＋ Subir imágenes
+        <input type="file" id="inFile" accept="image/*" multiple hidden>
+      </label>
+      <div id="subiendo" class="ayuda hide" style="margin:-4px 0 10px"></div>
+      <div class="galeria" id="gal"><div class="ayuda">Cargando…</div></div>
+      <div class="ayuda" style="margin:2px 0 14px">Toca una imagen para elegirla; el número es el orden en que sale. Mantén presionada para renombrar o borrar.</div>
+
+      <div class="sublbl">Cómo se ve</div>
+      <div class="chips" id="chModo" style="margin-bottom:10px">
+        <button class="chip" data-modo="una">Una imagen</button>
+        <button class="chip" data-modo="pres">Presentación</button>
+        <button class="chip" data-modo="mosaico">Mosaico</button>
+      </div>
+      <div class="chips hide" id="chSeg" style="margin-bottom:10px">
+        <span class="ayuda" style="margin:0 4px 0 0;align-self:center">Cambia cada</span>
+        <button class="chip" data-seg="5">5 s</button><button class="chip" data-seg="10">10 s</button>
+        <button class="chip" data-seg="20">20 s</button><button class="chip" data-seg="30">30 s</button><button class="chip" data-seg="60">1 min</button>
+      </div>
+      <div class="chips" id="chAj" style="margin-bottom:10px">
+        <button class="chip" data-aj="contain">Completa (sin recortar)</button>
+        <button class="chip" data-aj="cover">Llenar pantalla</button>
+      </div>
+      <div class="chips" id="chTit" style="margin-bottom:14px">
+        <button class="chip" data-tit="1">Con título</button>
+        <button class="chip" data-tit="0">Sin título</button>
+      </div>
+      <button class="btn prim" id="btnImgTV" style="width:100%">📺 Mostrar en el televisor</button>
+      <div class="ayuda" id="imgNota"></div>
     </div>
 
     <div class="card">
@@ -146,6 +192,16 @@
   <button class="btn" id="hSalir">🚪 Cerrar sesión en este dispositivo</button>
   <button class="btn" id="hCerrar">Cancelar</button>
 </div></div>
+
+<div id="hojaImg" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:8">
+  <div class="in" style="background:var(--card);border-top-left-radius:22px;border-top-right-radius:22px;width:100%;max-width:460px;padding:18px 16px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px">
+    <div class="sublbl">Nombre (se usa como título)</div>
+    <input id="inNombre" maxlength="60">
+    <button class="btn prim" id="hiGuardar">Guardar nombre</button>
+    <button class="btn peligro" id="hiBorrar">🗑 Borrar imagen</button>
+    <button class="btn" id="hiCerrar">Cancelar</button>
+  </div>
+</div>
 
 <div id="toast"></div>
 
@@ -242,10 +298,10 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
   }
 
   /* ================= CONTROL ================= */
-  function mostrarControl(){ $('#vPin').classList.add('hide'); $('#vCtl').classList.remove('hide'); iniciarSondeo(); }
+  function mostrarControl(){ $('#vPin').classList.add('hide'); $('#vCtl').classList.remove('hide'); iniciarSondeo(); cargarImgs(); }
   function mostrarPin(m,msg){ $('#vCtl').classList.add('hide'); $('#vPin').classList.remove('hide'); detenerSondeo(); ponerModo(m,msg); }
 
-  const nombres = {'5s':'5S · OWD', torre:'Torre de Control'};
+  const nombres = {'5s':'5S · OWD', torre:'Torre de Control', img:'Imágenes'};
   function hace(ms){ const s=Math.round(ms/1000); if(s<60) return `hace ${s} s`; const m=Math.round(s/60); if(m<60) return `hace ${m} min`; return `hace ${Math.round(m/60)} h`; }
   function pintar(){
     if(!estado) return;
@@ -290,6 +346,7 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
       const j = await api({a:'ver', s:sesion});
       if(!j.ok){ if(j.error==='sesion'){ ls.del('s'); mostrarPin('entrar','Tu sesión venció: ingresa el PIN'); } return; }
       estado=j.estado; tv=j.tv; pintar();
+      if(!sucio && imgs.length){ tomarBorrador(); pintarImgs(); }
     }catch(e){}
   }
   function iniciarSondeo(){ detenerSondeo(); ver(); tSon=setInterval(ver, 5000); }
@@ -305,6 +362,114 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
     $('#hoja').classList.add('hide');
     try{ await api({a:'salir', s:sesion}); }catch(e){}
     sesion=null; ls.del('s'); mostrarPin('entrar','Sesión cerrada');
+  });
+
+  /* ================= IMÁGENES ================= */
+  let imgs = [], borrador = null, sucio = false;
+  function cfgDe(e){ const c=(e&&e.img)||{}; return {modo:c.modo||'una', ids:(c.ids||[]).slice(), ajuste:c.ajuste||'contain', seg:c.seg||10, titulo:!!c.titulo}; }
+  function tomarBorrador(force){ if(force || !sucio || !borrador) { borrador = cfgDe(estado); sucio=false; } }
+
+  async function cargarImgs(){
+    try{
+      const j = await api({a:'imgs', s:sesion});
+      if(!j.ok){ if(j.error==='sesion'){ ls.del('s'); mostrarPin('entrar','Tu sesión venció: ingresa el PIN'); } return; }
+      imgs = j.imgs; estado = j.estado; tomarBorrador(); pintarImgs();
+    }catch(e){ $('#gal').innerHTML='<div class="ayuda">No se pudieron cargar las imágenes</div>'; }
+  }
+  function pintarImgs(){
+    if(!borrador) tomarBorrador(true);
+    const g = $('#gal');
+    $('#imgCuenta').textContent = imgs.length ? `${borrador.ids.length} de ${imgs.length} elegidas` : '';
+    if(!imgs.length){ g.innerHTML = '<div class="ayuda" style="grid-column:1/-1">Aún no hay imágenes. Sube la primera.</div>'; }
+    else g.innerHTML = imgs.map(im=>{
+      const k = borrador.ids.indexOf(im.id);
+      return `<div class="ft${k>=0?' sel':''}" data-id="${im.id}">${im.thumb?`<img src="${im.thumb}" alt="">`:''}${k>=0?`<span class="n">${k+1}</span>`:''}<span class="nm"></span></div>`;
+    }).join('');
+    g.querySelectorAll('.ft').forEach(el=>{ const im = imgs.find(i=>i.id===el.dataset.id); el.querySelector('.nm').textContent = im ? im.nombre : ''; });
+    document.querySelectorAll('[data-modo]').forEach(b=>b.classList.toggle('on', b.dataset.modo===borrador.modo));
+    document.querySelectorAll('[data-seg]').forEach(b=>b.classList.toggle('on', +b.dataset.seg===borrador.seg));
+    document.querySelectorAll('[data-aj]').forEach(b=>b.classList.toggle('on', b.dataset.aj===borrador.ajuste));
+    document.querySelectorAll('[data-tit]').forEach(b=>b.classList.toggle('on', (b.dataset.tit==='1')===borrador.titulo));
+    $('#chSeg').classList.toggle('hide', borrador.modo!=='pres');
+    const notas = {una:'Muestra la primera imagen elegida.', pres:'Pasa por las imágenes elegidas en ese orden.', mosaico:'Muestra hasta 12 imágenes juntas en cuadrícula.'};
+    $('#imgNota').textContent = (sucio ? 'Cambios sin enviar · ' : '') + notas[borrador.modo];
+  }
+  function cambiar(fn){ fn(); sucio = true; pintarImgs(); }
+
+  // tocar = elegir / quitar; mantener = renombrar o borrar
+  let tLargo=null, largo=false;
+  $('#gal').addEventListener('pointerdown', e=>{
+    const el = e.target.closest('.ft'); if(!el) return;
+    largo=false; clearTimeout(tLargo);
+    tLargo = setTimeout(()=>{ largo=true; abrirHojaImg(el.dataset.id); if(navigator.vibrate) navigator.vibrate(30); }, 550);
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('#gal').addEventListener(ev, ()=>clearTimeout(tLargo)));
+  $('#gal').addEventListener('contextmenu', e=>e.preventDefault());
+  $('#gal').addEventListener('click', e=>{
+    const el = e.target.closest('.ft'); if(!el || largo) return;
+    const id = el.dataset.id;
+    cambiar(()=>{ const k = borrador.ids.indexOf(id); if(k>=0) borrador.ids.splice(k,1); else borrador.ids.push(id); });
+  });
+  document.querySelectorAll('[data-modo]').forEach(b=>b.addEventListener('click',()=>cambiar(()=>borrador.modo=b.dataset.modo)));
+  document.querySelectorAll('[data-seg]').forEach(b=>b.addEventListener('click',()=>cambiar(()=>borrador.seg=+b.dataset.seg)));
+  document.querySelectorAll('[data-aj]').forEach(b=>b.addEventListener('click',()=>cambiar(()=>borrador.ajuste=b.dataset.aj)));
+  document.querySelectorAll('[data-tit]').forEach(b=>b.addEventListener('click',()=>cambiar(()=>borrador.titulo=b.dataset.tit==='1')));
+
+  $('#btnImgTV').addEventListener('click', async ()=>{
+    if(!borrador.ids.length) return toast('Elige al menos una imagen');
+    await mandar({img:borrador, vista:'img'}, 'Enviado al televisor');
+    sucio=false; tomarBorrador(true); pintarImgs();
+  });
+
+  // hoja renombrar / borrar
+  let idHoja=null, confirmaBorrar=null;
+  function abrirHojaImg(id){ idHoja=id; confirmaBorrar=null; $('#hiBorrar').textContent='🗑 Borrar imagen'; const im=imgs.find(i=>i.id===id); $('#inNombre').value = im?im.nombre:''; $('#hojaImg').classList.remove('hide'); }
+  function cerrarHojaImg(){ $('#hojaImg').classList.add('hide'); idHoja=null; }
+  $('#hiCerrar').addEventListener('click', cerrarHojaImg);
+  $('#hojaImg').addEventListener('click', e=>{ if(e.target.id==='hojaImg') cerrarHojaImg(); });
+  $('#hiGuardar').addEventListener('click', async ()=>{
+    const id=idHoja, nombre=$('#inNombre').value.trim(); cerrarHojaImg(); if(!nombre) return;
+    try{ const j = await api({a:'renombrar', s:sesion, id, nombre}); if(j.ok){ const im=imgs.find(i=>i.id===id); if(im) im.nombre=nombre; pintarImgs(); toast('Nombre guardado'); } }catch(e){ toast('No se pudo guardar'); }
+  });
+  $('#hiBorrar').addEventListener('click', async ()=>{
+    const b = $('#hiBorrar');
+    if(confirmaBorrar !== idHoja){ confirmaBorrar = idHoja; b.textContent = '¿Seguro? Toca otra vez para borrar'; return; }
+    const id = idHoja; confirmaBorrar = null; b.textContent = '🗑 Borrar imagen'; cerrarHojaImg();
+    try{
+      const j = await api({a:'borrarImg', s:sesion, id});
+      if(j.ok){ imgs = imgs.filter(i=>i.id!==id); estado=j.estado; if(borrador) borrador.ids = borrador.ids.filter(x=>x!==id); pintarImgs(); pintar(); toast('Imagen borrada'); }
+    }catch(e){ toast('No se pudo borrar'); }
+  });
+
+  // subir: se reduce en el teléfono antes de enviar
+  async function reducir(file, lado, calidad){
+    let bmp;
+    try{ bmp = await createImageBitmap(file, {imageOrientation:'from-image'}); }
+    catch(e){ bmp = await new Promise((ok,mal)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=mal; i.src=URL.createObjectURL(file); }); }
+    const w = bmp.width, h = bmp.height, f = Math.min(1, lado/Math.max(w,h));
+    const c = document.createElement('canvas'); c.width = Math.round(w*f); c.height = Math.round(h*f);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', calidad);
+  }
+  $('#inFile').addEventListener('change', async e=>{
+    const files = [...e.target.files]; e.target.value = '';
+    if(!files.length) return;
+    const msg = $('#subiendo'); msg.classList.remove('hide');
+    let ok = 0;
+    for(let i=0;i<files.length;i++){
+      msg.textContent = `Subiendo ${i+1} de ${files.length}…`;
+      try{
+        const data = await reducir(files[i], 1920, .85);
+        const thumb = await reducir(files[i], 360, .7);
+        const nombre = files[i].name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').slice(0,60);
+        const j = await api({a:'subir', s:sesion, nombre, data, thumb});
+        if(j.ok){ ok++; if(borrador){ borrador.ids.push(j.id); sucio = true; } }
+        else if(j.error==='lleno'){ toast('Máximo 40 imágenes: borra alguna'); break; }
+      }catch(err){}
+    }
+    msg.classList.add('hide');
+    toast(ok ? `${ok} imagen${ok>1?'es':''} subida${ok>1?'s':''} ✔` : 'No se pudo subir');
+    await cargarImgs();
   });
 
   /* ================= ARRANQUE ================= */
