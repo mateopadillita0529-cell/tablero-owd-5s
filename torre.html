@@ -2584,7 +2584,7 @@ $("lform").addEventListener("submit",e=>{e.preventDefault(); login();});
 $("bDemo").onclick=()=>start(true);
 $("bOut").onclick=()=>{ if(!S.demo && !confirm("¿Cerrar la sesión guardada? La próxima vez tendrás que escribir la contraseña.")) return;
   try{ localStorage.removeItem(SESS_KEY); }catch(e){} S.timers.forEach(clearInterval); location.reload(); };
-const EN_MYGEOTAB = window.self !== window.top;
+const EN_MYGEOTAB = window.self !== window.top && (()=>{ try{ return window.top.location.origin !== location.origin; }catch(e){ return true; } })();
 if(EN_MYGEOTAB){
   $("login").innerHTML = '<h1>Torre de Control · Llanos</h1><p>Cargando datos de MyGeotab…</p><div id="lerr"></div>';
   $("bOut").style.display = "none";
