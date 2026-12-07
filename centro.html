@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centro de Control · Llanos</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b1220; --pill:rgba(13,20,36,.88); --line:rgba(255,255,255,.14);
+    --txt:#e8eefc; --mut:#93a2c2; --acc:#f5b301; --acc2:#2fd0a0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);overflow:hidden;font-family:Barlow,system-ui,sans-serif;color:var(--txt)}
+
+  /* ---- Vistas: las dos quedan cargadas; solo se muestra una ---- */
+  .vista{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg);
+    opacity:0;visibility:hidden;transition:opacity .35s ease, visibility 0s linear .35s}
+  .vista.on{opacity:1;visibility:visible;transition:opacity .35s ease}
+
+  /* ---- Selector flotante ---- */
+  #dock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;
+    display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;
+    background:var(--pill);border:1px solid var(--line);
+    box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(8px);
+    transition:opacity .4s ease, transform .4s ease;user-select:none;-webkit-user-select:none}
+  #dock.dim{opacity:.28}
+  #dock.top{top:14px;bottom:auto}
+  .tab{appearance:none;border:0;cursor:pointer;border-radius:999px;
+    padding:12px 22px;min-height:52px;display:flex;align-items:center;gap:10px;
+    font:700 20px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;
+    color:var(--mut);background:transparent;transition:background .2s,color .2s}
+  .tab .ico{font-size:20px}
+  .tab.on{color:#101521;background:var(--acc)}
+  .tab:not(.on):active{background:rgba(255,255,255,.08)}
+  .sep{width:1px;height:30px;background:var(--line);margin:0 4px}
+  .mini{appearance:none;border:0;cursor:pointer;width:46px;height:46px;border-radius:50%;
+    display:grid;place-items:center;font-size:19px;color:var(--mut);background:transparent;position:relative}
+  .mini:active{background:rgba(255,255,255,.08)}
+  .mini.on{color:var(--acc2)}
+  /* anillo de progreso de la rotación automática */
+  .mini svg{position:absolute;inset:3px;transform:rotate(-90deg);pointer-events:none}
+  .mini circle{fill:none;stroke:var(--acc2);stroke-width:2.5;stroke-linecap:round;
+    stroke-dasharray:126;stroke-dashoffset:126}
+
+  /* ---- Panel de ajustes ---- */
+  #ajustes{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:51;
+    width:min(440px,92vw);padding:18px 20px;border-radius:18px;background:var(--pill);
+    border:1px solid var(--line);box-shadow:0 12px 34px rgba(0,0,0,.5);display:none}
+  #ajustes.open{display:block}
+  #dock.top ~ #ajustes{top:88px;bottom:auto}
+  #ajustes h3{font:700 18px "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase;margin-bottom:12px}
+  .fila{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;
+    border-top:1px solid var(--line);font-size:16px}
+  .fila small{display:block;color:var(--mut);font-size:13px}
+  .fila select,.fila button{font:600 16px Barlow;color:var(--txt);background:#18223a;
+    border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:42px}
+
+  /* aviso si una vista no carga */
+  .aviso{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;
+    color:var(--mut);font-size:18px;z-index:1}
+</style>
+</head>
+<body>
+
+<!-- ===================== CONFIGURACIÓN =====================
+  src: ruta de cada tablero RELATIVA a este archivo.
+  Si los tres archivos están en la misma carpeta (o en el mismo
+  repositorio de GitHub Pages), no hay que cambiar nada.
+============================================================ -->
+<script>
+const VISTAS = [
+  { id:'5s',    nombre:'5S · OWD',        ico:'📊', src:'index.html' },
+  { id:'torre', nombre:'Torre de Control', ico:'🛰️', src:'torre.html' }
+];
+</script>
+
+<div id="marcos"></div>
+
+<nav id="dock" aria-label="Cambiar tablero"></nav>
+
+<div id="ajustes" role="dialog" aria-label="Ajustes">
+  <h3>Ajustes de pantalla</h3>
+  <div class="fila">
+    <div>Rotación automática<small>Alterna los tableros solo</small></div>
+    <select id="selRot">
+      <option value="0">Apagada</option>
+      <option value="60">Cada 1 min</option>
+      <option value="120">Cada 2 min</option>
+      <option value="300">Cada 5 min</option>
+      <option value="600">Cada 10 min</option>
+    </select>
+  </div>
+  <div class="fila">
+    <div>Posición del selector<small>Para no tapar botones del tablero</small></div>
+    <button id="btnPos">Abajo</button>
+  </div>
+  <div class="fila">
+    <div>Recargar tablero visible<small>Si se quedó pegado</small></div>
+    <button id="btnRecarga">Recargar</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const store = {
+    get(k,d){ try{ const v=localStorage.getItem('cc_'+k); return v===null?d:v }catch(e){ return d } },
+    set(k,v){ try{ localStorage.setItem('cc_'+k,v) }catch(e){} }
+  };
+
+  // El hash de este enlace (#...) se pasa al tablero 5S/OWD, por si lo usa.
+  const hash = location.hash || '';
+  // ?v=torre abre directo esa vista (útil para enlaces o favoritos).
+  const pedida = new URLSearchParams(location.search).get('v');
+
+  let actual = (VISTAS.find(v=>v.id===pedida) || VISTAS.find(v=>v.id===store.get('vista','')) || VISTAS[0]).id;
+
+  // ---- Crear iframes (ambos se cargan una vez y siguen vivos) ----
+  const marcos = $('#marcos');
+  VISTAS.forEach(v=>{
+    const f = document.createElement('iframe');
+    f.className = 'vista';
+    f.id = 'f_'+v.id;
+    f.title = v.nombre;
+    f.allow = 'fullscreen; autoplay; geolocation; clipboard-write';
+    f.src = v.src + (v.id==='5s' ? hash : '');
+    marcos.appendChild(f);
+  });
+
+  // ---- Selector ----
+  const dock = $('#dock');
+  dock.innerHTML = VISTAS.map(v=>
+    `<button class="tab" data-id="${v.id}"><span class="ico">${v.ico}</span>${v.nombre}</button>`
+  ).join('') + `
+    <span class="sep"></span>
+    <button class="mini" id="btnAj" title="Ajustes">⚙
+      <svg viewBox="0 0 44 44"><circle id="aro" cx="22" cy="22" r="20"/></svg></button>
+    <button class="mini" id="btnFull" title="Pantalla completa">⛶</button>`;
+
+  function mostrar(id){
+    actual = id;
+    store.set('vista', id);
+    VISTAS.forEach(v=>{
+      $('#f_'+v.id).classList.toggle('on', v.id===id);
+      dock.querySelector(`[data-id="${v.id}"]`).classList.toggle('on', v.id===id);
+    });
+    // Avisar a los mapas/gráficos que ahora son visibles (recalculan tamaño)
+    try{ $('#f_'+id).contentWindow.dispatchEvent(new Event('resize')) }catch(e){}
+    reiniciarRotacion();
+  }
+  function siguiente(){
+    const i = VISTAS.findIndex(v=>v.id===actual);
+    mostrar(VISTAS[(i+1)%VISTAS.length].id);
+  }
+
+  dock.addEventListener('click', e=>{
+    const t = e.target.closest('.tab');
+    if(t) mostrar(t.dataset.id);
+  });
+
+  // ---- Atenuar el selector cuando no se usa ----
+  let tDim;
+  function despertar(){
+    dock.classList.remove('dim');
+    clearTimeout(tDim);
+    tDim = setTimeout(()=>{ if(!$('#ajustes').classList.contains('open')) dock.classList.add('dim') }, 6000);
+  }
+  ['pointerdown','pointermove','keydown'].forEach(ev=>document.addEventListener(ev, despertar, {passive:true}));
+  dock.addEventListener('pointerenter', despertar);
+  // Los toques dentro de los tableros también despiertan el selector (mismo origen)
+  VISTAS.forEach(v=>{
+    const f = $('#f_'+v.id);
+    f.addEventListener('load', ()=>{
+      try{
+        ['pointerdown','keydown'].forEach(ev=>f.contentWindow.addEventListener(ev, ()=>{ despertar(); pausaPorUso(); }, {passive:true}));
+        f.contentWindow.addEventListener('keydown', atajos);
+      }catch(e){}
+    });
+  });
+  despertar();
+
+  // ---- Rotación automática (se pausa 2 min si alguien toca la pantalla) ----
+  let rotSeg = +store.get('rot','0'), tRot, tAro, inicioRot = 0, pausadoHasta = 0;
+  const aro = $('#aro'), btnAj = $('#btnAj');
+  $('#selRot').value = String(rotSeg);
+  function reiniciarRotacion(){
+    clearTimeout(tRot);
+    inicioRot = Date.now();
+    if(rotSeg>0) tRot = setTimeout(()=>{
+      if(Date.now() < pausadoHasta){ reiniciarRotacion(); return; }
+      siguiente();
+    }, rotSeg*1000);
+    btnAj.classList.toggle('on', rotSeg>0);
+  }
+  function pausaPorUso(){ if(rotSeg>0){ pausadoHasta = Date.now()+120000; reiniciarRotacion(); } }
+  document.addEventListener('pointerdown', e=>{ if(!e.target.closest('#dock,#ajustes')) pausaPorUso() });
+  function pintarAro(){
+    const p = rotSeg>0 ? Math.min(1,(Date.now()-inicioRot)/(rotSeg*1000)) : 0;
+    aro.style.strokeDashoffset = 126*(1-p);
+    tAro = requestAnimationFrame(pintarAro);
+  }
+  pintarAro();
+  $('#selRot').addEventListener('change', e=>{ rotSeg=+e.target.value; store.set('rot',rotSeg); reiniciarRotacion(); });
+
+  // ---- Ajustes ----
+  btnAj.addEventListener('click', ()=>{ $('#ajustes').classList.toggle('open'); despertar(); });
+  const btnPos = $('#btnPos');
+  function aplicarPos(p){ dock.classList.toggle('top', p==='arriba'); btnPos.textContent = p==='arriba'?'Arriba':'Abajo'; }
+  aplicarPos(store.get('pos','abajo'));
+  btnPos.addEventListener('click', ()=>{
+    const p = dock.classList.contains('top') ? 'abajo' : 'arriba';
+    store.set('pos',p); aplicarPos(p);
+  });
+  $('#btnRecarga').addEventListener('click', ()=>{
+    const f = $('#f_'+actual);
+    try{ f.contentWindow.location.reload() }catch(e){ f.src = f.src }
+    $('#ajustes').classList.remove('open');
+  });
+  document.addEventListener('pointerdown', e=>{
+    if(!e.target.closest('#ajustes,#btnAj')) $('#ajustes').classList.remove('open');
+  });
+
+  // ---- Pantalla completa ----
+  $('#btnFull').addEventListener('click', ()=>{
+    const d = document;
+    if(!d.fullscreenElement) (d.documentElement.requestFullscreen||d.documentElement.webkitRequestFullscreen||function(){}).call(d.documentElement);
+    else (d.exitFullscreen||d.webkitExitFullscreen).call(d);
+  });
+
+  // ---- Atajos de teclado: 1 / 2 cambian de vista, Tab+Alt o → alterna ----
+  function atajos(e){
+    if(e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    const n = parseInt(e.key,10);
+    if(e.altKey && n>=1 && n<=VISTAS.length){ mostrar(VISTAS[n-1].id); e.preventDefault(); }
+    if(e.altKey && e.key==='ArrowRight'){ siguiente(); e.preventDefault(); }
+  }
+  document.addEventListener('keydown', atajos);
+
+  mostrar(actual);
+})();
+</script>
+</body>
+</html>
