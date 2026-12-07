@@ -260,11 +260,22 @@ const REMOTO = {
     if(!e.target.closest('#ajustes,#btnAj')) $('#ajustes').classList.remove('open');
   });
 
+  // ---- Recordar pantalla completa: si se pierde, vuelve con el primer toque ----
+  const enFull = ()=> !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const pedirFull = ()=>{ const el=document.documentElement; const f = el.requestFullscreen||el.webkitRequestFullscreen; if(f) try{ const r=f.call(el); if(r&&r.catch) r.catch(()=>{}); }catch(e){} };
+  // se marca al entrar; solo se desmarca si alguien la quita con el botón ⛶
+  ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev, ()=>{ if(enFull()) store.set('full','1'); }));
+  function volverAFull(){ if(store.get('full','0')==='1' && !enFull()) pedirFull(); }
+  document.addEventListener('pointerdown', volverAFull, true);
+  VISTAS.filter(v=>v.src).forEach(v=>{
+    $('#f_'+v.id).addEventListener('load', ()=>{ try{ $('#f_'+v.id).contentWindow.addEventListener('pointerdown', volverAFull, true); }catch(e){} });
+  });
+
   // ---- Pantalla completa ----
   $('#btnFull').addEventListener('click', ()=>{
     const d = document;
     if(!d.fullscreenElement) (d.documentElement.requestFullscreen||d.documentElement.webkitRequestFullscreen||function(){}).call(d.documentElement);
-    else (d.exitFullscreen||d.webkitExitFullscreen).call(d);
+    else { store.set('full','0'); (d.exitFullscreen||d.webkitExitFullscreen).call(d); }
   });
 
   // ---- Atajos de teclado: 1 / 2 cambian de vista, Tab+Alt o → alterna ----
@@ -303,8 +314,9 @@ const REMOTO = {
         }
         if(ultRec === null){ ultRec = String(st.recarga||0); store.set('rrec', ultRec); }
         else if(String(st.recarga||0) !== ultRec){
-          store.set('rrec', String(st.recarga||0));
-          location.reload();
+          ultRec = String(st.recarga||0);
+          store.set('rrec', ultRec);
+          recargarSuave();
         }
       }catch(e){
         if(++fallos >= 3) punto.className = 'off';
@@ -313,6 +325,20 @@ const REMOTO = {
     // ---------- Imágenes ----------
     const cacheImg = {};               // id -> {data, nombre}
     let firmaImg = '', tPres = null;
+
+    // Recarga sin salir de pantalla completa: se refresca cada tablero por dentro
+    function recargarSuave(){
+      VISTAS.forEach(v=>{
+        const f = $('#f_'+v.id);
+        if(v.src){
+          try{ f.contentWindow.location.reload(); }
+          catch(e){ f.src = v.src + (v.id==='5s' ? hash : ''); }
+        }
+      });
+      Object.keys(cacheImg).forEach(k=>delete cacheImg[k]);
+      firmaImg = '';
+      revisar();
+    }
     function traerImg(id){
       if(cacheImg[id]) return Promise.resolve(cacheImg[id]);
       const u = REMOTO.url + '?a=img&t=' + encodeURIComponent(REMOTO.token) + '&id=' + encodeURIComponent(id);
