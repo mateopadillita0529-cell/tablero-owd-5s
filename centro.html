@@ -56,6 +56,10 @@
   .fila select,.fila button{font:600 16px Barlow;color:var(--txt);background:#18223a;
     border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:42px}
 
+  /* punto del control remoto: verde = conectado, gris = sin señal */
+  #rem{width:9px;height:9px;border-radius:50%;margin:0 8px 0 2px;background:#4a5570;display:none}
+  #rem.on{display:block;background:var(--acc2);box-shadow:0 0 8px var(--acc2)}
+  #rem.off{display:block}
   /* aviso si una vista no carga */
   .aviso{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;
     color:var(--mut);font-size:18px;z-index:1}
@@ -73,6 +77,12 @@ const VISTAS = [
   { id:'5s',    nombre:'5S · OWD',        ico:'📊', src:'index.html' },
   { id:'torre', nombre:'Torre de Control', ico:'🛰️', src:'torre.html' }
 ];
+// Control remoto (control.html). Si URL queda vacía, el control está apagado.
+const REMOTO = {
+  url:   'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HBmCIny1nRrVS1-hP7_WpxPNr_26EerxE8STflWeyq7w/exec',
+  token: '4ItpkbaOpOHDM-INSumqyA3QWJWebhIA',
+  cadaSeg: 4
+};
 </script>
 
 <div id="marcos"></div>
@@ -136,7 +146,8 @@ const VISTAS = [
     <span class="sep"></span>
     <button class="mini" id="btnAj" title="Ajustes">⚙
       <svg viewBox="0 0 44 44"><circle id="aro" cx="22" cy="22" r="20"/></svg></button>
-    <button class="mini" id="btnFull" title="Pantalla completa">⛶</button>`;
+    <button class="mini" id="btnFull" title="Pantalla completa">⛶</button>
+    <span id="rem" title="Control remoto"></span>`;
 
   function mostrar(id){
     actual = id;
@@ -238,6 +249,41 @@ const VISTAS = [
   document.addEventListener('keydown', atajos);
 
   mostrar(actual);
+
+  // ---- Control remoto: revisa órdenes nuevas cada pocos segundos ----
+  if(REMOTO.url && !/^__/.test(REMOTO.url)){
+    const punto = $('#rem');
+    let ultSeq = +store.get('rseq','-1'), ultRec = store.get('rrec',null), fallos = 0;
+    async function revisar(){
+      try{
+        const u = REMOTO.url + '?a=estado&t=' + encodeURIComponent(REMOTO.token) + '&vista=' + actual + '&_=' + Date.now();
+        const r = await fetch(u, {cache:'no-store'});
+        const j = await r.json();
+        if(!j.ok) throw new Error(j.error||'error');
+        const st = j.estado;
+        fallos = 0; punto.className = 'on';
+        if(st.seq !== ultSeq){
+          ultSeq = st.seq; store.set('rseq', st.seq);
+          if(st.seq > 0){
+            if(st.vista && st.vista !== actual && VISTAS.some(v=>v.id===st.vista)) mostrar(st.vista);
+            if(typeof st.rot === 'number' && st.rot !== rotSeg){
+              rotSeg = st.rot; store.set('rot', rotSeg); $('#selRot').value = String(rotSeg); pausadoHasta = 0; reiniciarRotacion();
+            }
+            if(st.pos){ store.set('pos', st.pos); aplicarPos(st.pos); }
+          }
+        }
+        if(ultRec === null){ ultRec = String(st.recarga||0); store.set('rrec', ultRec); }
+        else if(String(st.recarga||0) !== ultRec){
+          store.set('rrec', String(st.recarga||0));
+          location.reload();
+        }
+      }catch(e){
+        if(++fallos >= 3) punto.className = 'off';
+      }
+    }
+    revisar();
+    setInterval(revisar, REMOTO.cadaSeg*1000);
+  }
 })();
 </script>
 </body>

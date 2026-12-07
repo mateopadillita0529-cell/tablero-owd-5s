@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Control · Centro Llanos</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0b1220;--card:#121b2e;--card2:#18233a;--line:rgba(255,255,255,.10);
+    --txt:#e8eefc;--mut:#8d9bb9;--acc:#f5b301;--ok:#2fd0a0;--bad:#ff6b6b}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{min-height:100%;background:var(--bg);color:var(--txt);font-family:Barlow,system-ui,sans-serif}
+  body{padding:max(18px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+  .wrap{max-width:460px;margin:0 auto}
+  h1{font:700 26px "Barlow Condensed";letter-spacing:.03em}
+  h1 b{color:var(--acc)}
+  .sub{color:var(--mut);font-size:14px;margin-top:2px}
+  .hide{display:none!important}
+
+  /* ---------- PIN ---------- */
+  #vPin{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:6vh}
+  #vPin h2{font:700 22px "Barlow Condensed";letter-spacing:.04em;text-transform:uppercase;margin:26px 0 6px}
+  #pinMsg{min-height:22px;color:var(--mut);font-size:15px}
+  #pinMsg.err{color:var(--bad)}
+  .dots{display:flex;gap:18px;margin:22px 0 28px}
+  .dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--mut);transition:.15s}
+  .dots i.f{background:var(--acc);border-color:var(--acc)}
+  .dots.shake{animation:sh .35s}
+  @keyframes sh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+  .pad{display:grid;grid-template-columns:repeat(3,78px);gap:16px}
+  .pad button{height:78px;border-radius:50%;border:1px solid var(--line);background:var(--card);
+    color:var(--txt);font:600 30px Barlow;cursor:pointer}
+  .pad button:active{background:var(--card2)}
+  .pad button.t{background:transparent;border:0;font-size:22px;color:var(--mut)}
+  .pad button:disabled{opacity:.35}
+
+  /* ---------- CONTROL ---------- */
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .menu{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--txt);
+    width:44px;height:44px;border-radius:12px;font-size:20px;cursor:pointer}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+  .lbl{font:700 14px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:12px}
+  .tv{display:flex;align-items:center;gap:12px}
+  .tv .led{width:12px;height:12px;border-radius:50%;background:var(--mut);flex:none}
+  .tv .led.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .tv .led.off{background:var(--bad)}
+  .tv b{font-size:17px}
+  .tv small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+  .vistas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .vbtn{appearance:none;cursor:pointer;border:2px solid var(--line);background:var(--card2);color:var(--txt);
+    border-radius:16px;padding:18px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;
+    font:700 19px "Barlow Condensed";letter-spacing:.04em;text-transform:uppercase;transition:.15s}
+  .vbtn .ico{font-size:34px}
+  .vbtn.on{border-color:var(--acc);background:rgba(245,179,1,.12);color:var(--acc)}
+  .vbtn:active{transform:scale(.97)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{appearance:none;cursor:pointer;border:1px solid var(--line);background:var(--card2);color:var(--txt);
+    border-radius:999px;padding:10px 16px;font:600 15px Barlow}
+  .chip.on{background:var(--ok);border-color:var(--ok);color:#06231a}
+  .fila{display:flex;gap:10px}
+  .btn{appearance:none;cursor:pointer;flex:1;border:1px solid var(--line);background:var(--card2);color:var(--txt);
+    border-radius:14px;padding:14px;font:600 16px Barlow}
+  .btn:active{background:#1f2c48}
+  .btn.prim{background:var(--acc);border-color:var(--acc);color:#141a26}
+  #toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%) translateY(120px);
+    background:#1f2c48;border:1px solid var(--line);color:var(--txt);padding:12px 18px;border-radius:12px;
+    font-size:15px;transition:transform .25s;z-index:9;max-width:90vw;text-align:center}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  #hoja{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:8}
+  #hoja .in{background:var(--card);border-top-left-radius:22px;border-top-right-radius:22px;width:100%;max-width:460px;
+    padding:18px 16px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+  #hoja .btn{flex:none;text-align:left}
+  .ayuda{color:var(--mut);font-size:13px;line-height:1.4;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===================== PIN ===================== -->
+  <section id="vPin">
+    <h1>Centro de Control · <b>Llanos</b></h1>
+    <div class="sub">Control remoto del televisor</div>
+    <h2 id="pinTit">Ingresa tu PIN</h2>
+    <div id="pinMsg">&nbsp;</div>
+    <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+    <div class="pad" id="pad">
+      <button>1</button><button>2</button><button>3</button>
+      <button>4</button><button>5</button><button>6</button>
+      <button>7</button><button>8</button><button>9</button>
+      <button class="t" data-k="x" aria-label="Borrar todo">✕</button><button>0</button><button class="t" data-k="b" aria-label="Borrar">⌫</button>
+    </div>
+  </section>
+
+  <!-- ===================== CONTROL ===================== -->
+  <section id="vCtl" class="hide">
+    <div class="top">
+      <div><h1>Centro de Control · <b>Llanos</b></h1><div class="sub">Control remoto</div></div>
+      <button class="menu" id="btnMenu" aria-label="Más opciones">⋯</button>
+    </div>
+
+    <div class="card">
+      <div class="tv">
+        <span class="led" id="led"></span>
+        <div><b id="tvTxt">Buscando el televisor…</b><small id="tvSub">&nbsp;</small></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Mostrar en el televisor</div>
+      <div class="vistas">
+        <button class="vbtn" data-vista="5s"><span class="ico">📊</span>5S · OWD</button>
+        <button class="vbtn" data-vista="torre"><span class="ico">🛰️</span>Torre de Control</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Rotación automática</div>
+      <div class="chips" id="chRot">
+        <button class="chip" data-rot="0">Apagada</button>
+        <button class="chip" data-rot="60">1 min</button>
+        <button class="chip" data-rot="120">2 min</button>
+        <button class="chip" data-rot="300">5 min</button>
+        <button class="chip" data-rot="600">10 min</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Pantalla</div>
+      <div class="fila" style="margin-bottom:10px">
+        <button class="chip" data-pos="abajo" style="flex:1">Selector abajo</button>
+        <button class="chip" data-pos="arriba" style="flex:1">Selector arriba</button>
+      </div>
+      <button class="btn prim" id="btnRec" style="width:100%">⟳ Recargar el televisor</button>
+      <div class="ayuda">Los cambios llegan al televisor en unos 5 segundos.</div>
+    </div>
+  </section>
+</div>
+
+<div id="hoja" class="hide"><div class="in">
+  <button class="btn" id="hCambiar">🔑 Cambiar PIN</button>
+  <button class="btn" id="hSalir">🚪 Cerrar sesión en este dispositivo</button>
+  <button class="btn" id="hCerrar">Cancelar</button>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+// ===== Configuración (la llena el instalador) =====
+const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HBmCIny1nRrVS1-hP7_WpxPNr_26EerxE8STflWeyq7w/exec';
+
+(function(){
+  const $ = s => document.querySelector(s);
+  const ls = {
+    get(k){ try{ return localStorage.getItem('rc_'+k) }catch(e){ return null } },
+    set(k,v){ try{ localStorage.setItem('rc_'+k,v) }catch(e){} },
+    del(k){ try{ localStorage.removeItem('rc_'+k) }catch(e){} }
+  };
+  let sesion = ls.get('s'), estado = null, tv = null;
+
+  function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2600); }
+
+  async function api(datos){
+    const r = await fetch(API, {method:'POST', body:JSON.stringify(datos)});
+    return r.json();
+  }
+
+  /* ================= PIN ================= */
+  // modos: 'entrar' | 'crear' | 'crear2' | 'actual' | 'nuevo' | 'nuevo2'
+  let modo = 'entrar', pin = '', tmp = '', actualPin = '', ocupado = false;
+  const textos = {
+    entrar:['Ingresa tu PIN',''], crear:['Crea tu PIN','Primer uso: elige 4 números'],
+    crear2:['Repite tu PIN','Para confirmar'], actual:['PIN actual','Para cambiarlo'],
+    nuevo:['PIN nuevo','Elige 4 números'], nuevo2:['Repite el PIN nuevo','Para confirmar']
+  };
+  function ponerModo(m, msg, err){
+    modo = m; pin = ''; pintarDots();
+    $('#pinTit').textContent = textos[m][0];
+    const pm = $('#pinMsg'); pm.textContent = msg || textos[m][1] || ' '; pm.classList.toggle('err', !!err);
+  }
+  function pintarDots(){ [...$('#dots').children].forEach((d,i)=>d.classList.toggle('f', i<pin.length)); }
+  function error(msg){ const d=$('#dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); if(navigator.vibrate) navigator.vibrate(120); ponerModo(modo, msg, true); }
+  function bloquearPad(b){ ocupado=b; $('#pad').querySelectorAll('button').forEach(x=>x.disabled=b); }
+
+  $('#pad').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b || ocupado) return;
+    if(b.dataset.k==='b'){ pin = pin.slice(0,-1); pintarDots(); return; }
+    if(b.dataset.k==='x'){ pin=''; pintarDots(); return; }
+    if(pin.length>=4) return;
+    pin += b.textContent.trim(); pintarDots();
+    if(pin.length===4) setTimeout(completo, 120);
+  });
+  document.addEventListener('keydown', e=>{
+    if($('#vPin').classList.contains('hide') || ocupado) return;
+    if(/^\d$/.test(e.key) && pin.length<4){ pin+=e.key; pintarDots(); if(pin.length===4) setTimeout(completo,120); }
+    if(e.key==='Backspace'){ pin=pin.slice(0,-1); pintarDots(); }
+  });
+
+  function msgError(j){
+    if(j.error==='bloqueado'){ const m=Math.ceil(j.espera/60); return `Demasiados intentos. Espera ${m} min.`; }
+    if(j.error==='pin') return j.quedan>0 ? `PIN incorrecto · quedan ${j.quedan} intentos` : 'PIN incorrecto';
+    if(j.error==='sin_pin') return 'Aún no hay PIN creado';
+    return 'No se pudo conectar. Revisa internet.';
+  }
+
+  async function completo(){
+    const p = pin;
+    try{
+      if(modo==='crear'){ tmp=p; ponerModo('crear2'); return; }
+      if(modo==='crear2'){
+        if(p!==tmp) return error('No coinciden. Vuelve a crearlo.'), setTimeout(()=>ponerModo('crear','No coincidían, intenta otra vez',true),900);
+        bloquearPad(true); const j = await api({a:'crearPin', pin:p}); bloquearPad(false);
+        if(!j.ok){ if(j.error==='ya_existe') return ponerModo('entrar','Ya existe un PIN: ingrésalo'); return error(msgError(j)); }
+        return entrar(j, 'PIN creado ✔');
+      }
+      if(modo==='entrar'){
+        bloquearPad(true); const j = await api({a:'entrar', pin:p}); bloquearPad(false);
+        if(!j.ok){ if(j.error==='sin_pin') return ponerModo('crear'); return error(msgError(j)); }
+        return entrar(j);
+      }
+      if(modo==='actual'){ actualPin=p; ponerModo('nuevo'); return; }
+      if(modo==='nuevo'){ tmp=p; ponerModo('nuevo2'); return; }
+      if(modo==='nuevo2'){
+        if(p!==tmp) return error('No coinciden'), setTimeout(()=>ponerModo('nuevo','No coincidían, intenta otra vez',true),900);
+        bloquearPad(true); const j = await api({a:'cambiarPin', pin:actualPin, nuevo:p}); bloquearPad(false);
+        actualPin='';
+        if(!j.ok) return setTimeout(()=>ponerModo('actual', msgError(j), true), 10);
+        sesion=j.sesion; ls.set('s', sesion); mostrarControl(); toast('PIN cambiado ✔ · otros dispositivos deben volver a entrar'); return;
+      }
+    }catch(e){ bloquearPad(false); error('No se pudo conectar. Revisa internet.'); }
+  }
+
+  function entrar(j, msg){
+    sesion = j.sesion; ls.set('s', sesion);
+    estado = j.estado; tv = j.tv;
+    mostrarControl(); pintar();
+    if(msg) toast(msg);
+  }
+
+  /* ================= CONTROL ================= */
+  function mostrarControl(){ $('#vPin').classList.add('hide'); $('#vCtl').classList.remove('hide'); iniciarSondeo(); }
+  function mostrarPin(m,msg){ $('#vCtl').classList.add('hide'); $('#vPin').classList.remove('hide'); detenerSondeo(); ponerModo(m,msg); }
+
+  const nombres = {'5s':'5S · OWD', torre:'Torre de Control'};
+  function hace(ms){ const s=Math.round(ms/1000); if(s<60) return `hace ${s} s`; const m=Math.round(s/60); if(m<60) return `hace ${m} min`; return `hace ${Math.round(m/60)} h`; }
+  function pintar(){
+    if(!estado) return;
+    document.querySelectorAll('.vbtn').forEach(b=>b.classList.toggle('on', b.dataset.vista===estado.vista));
+    document.querySelectorAll('[data-rot]').forEach(b=>b.classList.toggle('on', +b.dataset.rot===estado.rot));
+    document.querySelectorAll('[data-pos]').forEach(b=>b.classList.toggle('on', b.dataset.pos===(estado.pos||'abajo')));
+    const led=$('#led');
+    if(tv && tv.visto){
+      const ms = Date.now()-tv.visto, vivo = ms < 30000;
+      led.className = 'led ' + (vivo?'on':'off');
+      $('#tvTxt').textContent = vivo ? 'Televisor conectado' : 'Televisor sin señal';
+      $('#tvSub').textContent = (tv.vista? 'Mostrando ' + nombres[tv.vista] + ' · ' : '') + 'última señal ' + hace(ms);
+    }else{
+      led.className='led off'; $('#tvTxt').textContent='El televisor aún no se ha conectado';
+      $('#tvSub').textContent='Abre centro.html en el televisor';
+    }
+  }
+
+  async function mandar(orden, ok){
+    try{
+      const j = await api({a:'orden', s:sesion, orden});
+      if(!j.ok){ if(j.error==='sesion'){ ls.del('s'); return mostrarPin('entrar','Tu sesión venció: ingresa el PIN'); } return toast('No se pudo enviar'); }
+      estado=j.estado; tv=j.tv; pintar(); if(ok) toast(ok);
+    }catch(e){ toast('Sin conexión · intenta de nuevo'); }
+  }
+  document.querySelectorAll('.vbtn').forEach(b=>b.addEventListener('click',()=>{
+    estado && (estado.vista=b.dataset.vista); pintar(); mandar({vista:b.dataset.vista}, 'Enviado: '+nombres[b.dataset.vista]);
+  }));
+  document.querySelectorAll('[data-rot]').forEach(b=>b.addEventListener('click',()=>{
+    estado && (estado.rot=+b.dataset.rot); pintar(); mandar({rot:+b.dataset.rot}, +b.dataset.rot ? 'Rotación cada '+b.textContent : 'Rotación apagada');
+  }));
+  document.querySelectorAll('[data-pos]').forEach(b=>b.addEventListener('click',()=>{
+    estado && (estado.pos=b.dataset.pos); pintar(); mandar({pos:b.dataset.pos}, 'Selector '+b.dataset.pos);
+  }));
+  $('#btnRec').addEventListener('click',()=>mandar({recargar:true}, 'El televisor se recargará'));
+
+  // sondeo del estado mientras la página está visible
+  let tSon=null;
+  async function ver(){
+    if(document.hidden || !sesion) return;
+    try{
+      const j = await api({a:'ver', s:sesion});
+      if(!j.ok){ if(j.error==='sesion'){ ls.del('s'); mostrarPin('entrar','Tu sesión venció: ingresa el PIN'); } return; }
+      estado=j.estado; tv=j.tv; pintar();
+    }catch(e){}
+  }
+  function iniciarSondeo(){ detenerSondeo(); ver(); tSon=setInterval(ver, 5000); }
+  function detenerSondeo(){ clearInterval(tSon); }
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) ver(); });
+
+  // menú
+  $('#btnMenu').addEventListener('click',()=>$('#hoja').classList.remove('hide'));
+  $('#hCerrar').addEventListener('click',()=>$('#hoja').classList.add('hide'));
+  $('#hoja').addEventListener('click',e=>{ if(e.target.id==='hoja') $('#hoja').classList.add('hide'); });
+  $('#hCambiar').addEventListener('click',()=>{ $('#hoja').classList.add('hide'); mostrarPin('actual'); });
+  $('#hSalir').addEventListener('click',async ()=>{
+    $('#hoja').classList.add('hide');
+    try{ await api({a:'salir', s:sesion}); }catch(e){}
+    sesion=null; ls.del('s'); mostrarPin('entrar','Sesión cerrada');
+  });
+
+  /* ================= ARRANQUE ================= */
+  (async function(){
+    if(sesion){
+      try{
+        const j = await api({a:'ver', s:sesion});
+        if(j.ok){ estado=j.estado; tv=j.tv; mostrarControl(); pintar(); return; }
+      }catch(e){}
+      ls.del('s'); sesion=null;
+    }
+    try{
+      const r = await fetch(API+'?_='+Date.now()); const j = await r.json();
+      ponerModo(j.tienePin ? 'entrar' : 'crear');
+    }catch(e){ ponerModo('entrar','No se pudo conectar. Revisa internet.', true); }
+  })();
+  setInterval(pintar, 5000);
+})();
+</script>
+</body>
+</html>
