@@ -302,6 +302,7 @@ const REMOTO = {
         const st = j.estado;
         fallos = 0; punto.className = 'on';
         pintarImagenes(st.img);
+        mandosInternos(st);
         if(st.seq !== ultSeq){
           ultSeq = st.seq; store.set('rseq', st.seq);
           if(st.seq > 0){
@@ -322,6 +323,82 @@ const REMOTO = {
         if(++fallos >= 3) punto.className = 'off';
       }
     }
+    // ---------- Mandos dentro de cada tablero ----------
+    // El control remoto guarda lo elegido (p5 = 5S/OWD, tc = Torre). Aquí se
+    // "presionan" los botones de cada tablero. Se aplican solo los campos que
+    // cambiaron; si un tablero se recarga, se le aplica todo de nuevo.
+    const hechos = { p5: -1, tc: -1 };
+    const ultimoEstado = { p5: null, tc: null };
+    const docDe = id => { try{ return $('#f_'+id).contentDocument; }catch(e){ return null; } };
+    const esperar = ms => new Promise(r=>setTimeout(r, ms));
+    const clic = el => { if(el){ el.click(); return true; } return false; };
+
+    async function listo(id, prueba, max=40){
+      for(let i=0;i<max;i++){ const d = docDe(id); if(d && prueba(d)) return d; await esperar(500); }
+      return null;
+    }
+
+    async function aplicar5s(p, campos){
+      const d = await listo('5s', d=>d.querySelector('[data-m]'));
+      if(!d) return false;
+      const q = s => d.querySelector(s);
+      for(const k of campos){
+        if(k==='sec'){
+          const sub = {owd:'owd', hall:'hall', eval:'eval', rut:'rut', acc:'acc'}[p.sec];
+          if(sub) clic(q(`[data-v="${sub}"]`)); else clic(q(`[data-m="${p.sec}"]`));
+          // cerrar menús que hayan quedado abiertos
+          try{ d.body.click(); }catch(e){}
+        }
+        if(k==='g') clic(q(`[data-g="${p.g}"]`));
+        if(k==='a') clic(q(`[data-a="${p.a}"]`));
+        if(k==='mes'){ const ms = d.querySelectorAll('[data-mk]'); clic(ms[p.mes]); try{ d.body.click(); }catch(e){} }
+        if(k==='tema'){ const claro = d.body.classList.contains('light'); if(claro !== (p.tema==='claro')) clic(q('#tgTheme')); }
+        if(k==='auto'){ const b = q('#tgAuto'); if(b && b.classList.contains('on') !== !!p.auto) clic(b); }
+        await esperar(150);
+      }
+      return true;
+    }
+
+    async function aplicarTorre(p, campos){
+      const d = await listo('torre', d=>d.querySelector('#fCd button'));
+      if(!d) return false;   // la Torre aún no ha iniciado sesión
+      const q = s => d.querySelector(s);
+      for(const k of campos){
+        if(k==='cd') clic(q(`#fCd [data-cd="${p.cd}"]`));
+        if(k==='alerta') clic(q(`#fLog [data-f="${p.alerta}"]`));
+        if(k==='sonido'){ const b = q('#bSound'); if(b && /ON/.test(b.textContent) !== !!p.sonido) clic(b); }
+        if(k==='detenidos'){ const b = q('#bOnlyRoute'); if(b && /solo con alerta/i.test(b.textContent) !== (p.detenidos==='alerta')) clic(b); }
+        if(k==='encuadrar') clic(q('#bFit'));
+        await esperar(150);
+      }
+      return true;
+    }
+
+    const TODOS = { p5:['tema','mes','g','a','sec','auto'], tc:['cd','alerta','sonido','detenidos'] };
+    async function aplicar(clave, p, todo){
+      if(!p) return;
+      const campos = todo ? TODOS[clave].filter(k=>p.hasOwnProperty(k)) : (p.ult||[]);
+      if(!campos.length) return;
+      const ok = clave==='p5' ? await aplicar5s(p, campos) : await aplicarTorre(p, campos);
+      if(ok) hechos[clave] = p.n;
+    }
+    let ocupado5 = false, ocupadoT = false;
+    async function mandosInternos(st){
+      ultimoEstado.p5 = st.p5 || null; ultimoEstado.tc = st.tc || null;
+      if(st.p5 && st.p5.n !== hechos.p5 && !ocupado5){
+        ocupado5 = true; const primera = hechos.p5 === -1;
+        try{ await aplicar('p5', st.p5, primera); } finally { ocupado5 = false; }
+      }
+      if(st.tc && st.tc.n !== hechos.tc && !ocupadoT){
+        ocupadoT = true; const primera = hechos.tc === -1;
+        try{ await aplicar('tc', st.tc, primera); } finally { ocupadoT = false; }
+      }
+    }
+    window.__mandos = mandosInternos;   // para pruebas
+    // si un tablero se recarga, vuelve a quedar como lo dejó el control
+    $('#f_5s').addEventListener('load', ()=>{ hechos.p5 = -1; setTimeout(()=>ultimoEstado.p5 && mandosInternos({p5:ultimoEstado.p5, tc:null}), 1500); });
+    $('#f_torre').addEventListener('load', ()=>{ hechos.tc = -1; setTimeout(()=>ultimoEstado.tc && mandosInternos({p5:null, tc:ultimoEstado.tc}), 1500); });
+
     // ---------- Imágenes ----------
     const cacheImg = {};               // id -> {data, nombre}
     let firmaImg = '', tPres = null;

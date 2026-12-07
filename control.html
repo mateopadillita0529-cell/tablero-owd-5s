@@ -131,6 +131,71 @@
       </div>
     </div>
 
+    <div class="card" id="c5s">
+      <div class="lbl">📊 5S · OWD <span class="ayuda" style="float:right;margin:0;text-transform:none;letter-spacing:0">al tocar, el TV pasa a este tablero</span></div>
+      <div class="sublbl">Sección</div>
+      <div class="chips" style="margin-bottom:12px">
+        <button class="chip" data-p5="sec" data-v="resumen">Resumen</button>
+        <button class="chip" data-p5="sec" data-v="owd">OWD · General</button>
+        <button class="chip" data-p5="sec" data-v="hall">OWD · Hallazgos</button>
+        <button class="chip" data-p5="sec" data-v="eval">OWD · Evaluados</button>
+        <button class="chip" data-p5="sec" data-v="5s">5S</button>
+        <button class="chip" data-p5="sec" data-v="rut">Rutinas</button>
+        <button class="chip" data-p5="sec" data-v="acc">Acciones</button>
+        <button class="chip" data-p5="sec" data-v="tab">Tableros</button>
+      </div>
+      <div class="sublbl">CD</div>
+      <div class="chips" style="margin-bottom:12px">
+        <button class="chip" data-p5="a" data-v="Todas">Todas</button>
+        <button class="chip" data-p5="a" data-v="DC Villavicencio">Villavicencio</button>
+        <button class="chip" data-p5="a" data-v="DC Yopal">Yopal</button>
+      </div>
+      <div class="sublbl">Grupo</div>
+      <div class="chips" style="margin-bottom:12px">
+        <button class="chip" data-p5="g" data-v="Ambos">Todos</button>
+        <button class="chip" data-p5="g" data-v="UC">UC</button>
+        <button class="chip" data-p5="g" data-v="OL">OL</button>
+      </div>
+      <div class="sublbl">Mes</div>
+      <div class="chips" style="margin-bottom:12px">
+        <button class="chip" data-p5="mes" data-v="0">Mes en curso</button>
+        <button class="chip" data-p5="mes" data-v="1">Mes anterior</button>
+      </div>
+      <div class="sublbl">Pantalla del tablero</div>
+      <div class="chips">
+        <button class="chip" data-p5="tema" data-v="claro">☀ Claro</button>
+        <button class="chip" data-p5="tema" data-v="oscuro">🌙 Oscuro</button>
+        <button class="chip" data-p5="auto" data-v="true">⟳ Auto-cambio ON</button>
+        <button class="chip" data-p5="auto" data-v="false">Auto-cambio OFF</button>
+      </div>
+    </div>
+
+    <div class="card" id="cTorre">
+      <div class="lbl">🛰️ Torre de Control <span class="ayuda" style="float:right;margin:0;text-transform:none;letter-spacing:0">requiere sesión de MyGeotab en el TV</span></div>
+      <div class="sublbl">CD</div>
+      <div class="chips" style="margin-bottom:12px">
+        <button class="chip" data-tc="cd" data-v="Llanos">Villavicencio + Yopal</button>
+        <button class="chip" data-tc="cd" data-v="Villavicencio">Villavicencio</button>
+        <button class="chip" data-tc="cd" data-v="Yopal">Yopal</button>
+      </div>
+      <div class="sublbl">Alertas del turno</div>
+      <div class="chips" style="margin-bottom:12px">
+        <button class="chip" data-tc="alerta" data-v="all">Todas</button>
+        <button class="chip" data-tc="alerta" data-v="pend">⚠️ Pendientes</button>
+        <button class="chip" data-tc="alerta" data-v="vel">🚀 Velocidad</button>
+        <button class="chip" data-tc="alerta" data-v="cond">🧍 Conductor</button>
+        <button class="chip" data-tc="alerta" data-v="oper">🚚 Operación</button>
+      </div>
+      <div class="sublbl">Mapa y sonido</div>
+      <div class="chips" style="margin-bottom:12px">
+        <button class="chip" data-tc="detenidos" data-v="alerta">Detenidos: solo con alerta</button>
+        <button class="chip" data-tc="detenidos" data-v="todos">Detenidos: todos</button>
+        <button class="chip" data-tc="sonido" data-v="true">🔔 Sonido ON</button>
+        <button class="chip" data-tc="sonido" data-v="false">🔕 Sonido OFF</button>
+      </div>
+      <button class="btn" id="btnFit" style="width:100%">🗺️ Encuadrar el mapa</button>
+    </div>
+
     <div class="card" id="cImg">
       <div class="lbl">Imágenes <span id="imgCuenta" style="float:right;text-transform:none;letter-spacing:0"></span></div>
       <label class="btn" style="display:block;text-align:center;margin-bottom:12px">
@@ -308,6 +373,9 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
     document.querySelectorAll('.vbtn').forEach(b=>b.classList.toggle('on', b.dataset.vista===estado.vista));
     document.querySelectorAll('[data-rot]').forEach(b=>b.classList.toggle('on', +b.dataset.rot===estado.rot));
     document.querySelectorAll('[data-pos]').forEach(b=>b.classList.toggle('on', b.dataset.pos===(estado.pos||'abajo')));
+    const p5 = estado.p5||{}, tc = estado.tc||{};
+    document.querySelectorAll('[data-p5]').forEach(b=>b.classList.toggle('on', String(p5[b.dataset.p5])===b.dataset.v));
+    document.querySelectorAll('[data-tc]').forEach(b=>b.classList.toggle('on', String(tc[b.dataset.tc])===b.dataset.v));
     const led=$('#led');
     if(tv && tv.visto){
       const ms = Date.now()-tv.visto, vivo = ms < 30000;
@@ -337,6 +405,24 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
     estado && (estado.pos=b.dataset.pos); pintar(); mandar({pos:b.dataset.pos}, 'Selector '+b.dataset.pos);
   }));
   $('#btnRec').addEventListener('click',()=>mandar({recargar:true}, 'El televisor se recargará'));
+
+  // mandos internos de cada tablero
+  const valor = v => v==='true' ? true : v==='false' ? false : /^\d+$/.test(v) ? +v : v;
+  const nomSec = {resumen:'Resumen', owd:'OWD · General', hall:'OWD · Hallazgos', eval:'OWD · Evaluados', '5s':'5S', rut:'Rutinas', acc:'Acciones', tab:'Tableros'};
+  document.querySelectorAll('[data-p5]').forEach(b=>b.addEventListener('click',()=>{
+    const k = b.dataset.p5, v = valor(b.dataset.v), cambio = {[k]: v};
+    let msg = '5S · OWD: ' + b.textContent.trim();
+    // al escoger sección se apaga el auto-cambio para que el tablero no se mueva solo
+    if(k==='sec' && (estado.p5||{}).auto !== false){ cambio.auto = false; msg = '5S · OWD → ' + nomSec[v] + ' (auto-cambio apagado)'; }
+    if(estado){ estado.p5 = Object.assign({}, estado.p5, cambio); estado.vista = '5s'; }
+    pintar(); mandar({vista:'5s', p5:cambio}, msg);
+  }));
+  document.querySelectorAll('[data-tc]').forEach(b=>b.addEventListener('click',()=>{
+    const k = b.dataset.tc, v = valor(b.dataset.v), cambio = {[k]: v};
+    if(estado){ estado.tc = Object.assign({}, estado.tc, cambio); estado.vista = 'torre'; }
+    pintar(); mandar({vista:'torre', tc:cambio}, 'Torre: ' + b.textContent.trim());
+  }));
+  $('#btnFit').addEventListener('click',()=>mandar({vista:'torre', tc:{encuadrar:true}}, 'Encuadrando el mapa'));
 
   // sondeo del estado mientras la página está visible
   let tSon=null;
