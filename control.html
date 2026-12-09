@@ -197,7 +197,15 @@
         <button class="chip" data-tc="sonido" data-v="true">🔔 Sonido ON</button>
         <button class="chip" data-tc="sonido" data-v="false">🔕 Sonido OFF</button>
       </div>
-      <button class="btn" id="btnFit" style="width:100%">🗺️ Encuadrar el mapa</button>
+      <button class="btn" id="btnFit" style="width:100%;margin-bottom:12px">🗺️ Encuadrar el mapa</button>
+      <div class="sublbl">Cuando llega una falla de velocidad o un pánico</div>
+      <div class="chips">
+        <button class="chip" data-al="salta" data-v="true">🚨 Saltar a la Torre ON</button>
+        <button class="chip" data-al="salta" data-v="false">Saltar OFF</button>
+        <button class="chip" data-al="sonido" data-v="true">🔊 Sonar en el TV ON</button>
+        <button class="chip" data-al="sonido" data-v="false">Sonar OFF</button>
+      </div>
+      <div class="ayuda">El TV pasa a la Torre, pausa la rotación y, cuando se atiende la alerta, vuelve a donde estaba.</div>
     </div>
 
     <div class="card" id="cImg">
@@ -242,10 +250,20 @@
         <button class="chip" data-rot="300">5 min</button>
         <button class="chip" data-rot="600">10 min</button>
       </div>
+      <div class="sublbl" style="margin-top:12px">Qué entra en la rotación</div>
+      <div class="chips">
+        <button class="chip" data-rv="5s">📊 5S · OWD</button>
+        <button class="chip" data-rv="torre">🛰️ Torre</button>
+        <button class="chip" data-rv="img">🖼️ Imágenes</button>
+      </div>
+      <div class="ayuda">Toca para incluir o quitar. Imágenes solo entra si hay alguna elegida.</div>
     </div>
 
     <div class="card">
       <div class="lbl">Pantalla</div>
+      <div class="sublbl">Visibilidad del selector cuando nadie lo toca: <b id="opacTxt" style="color:var(--txt)">28%</b></div>
+      <input type="range" id="opac" min="0" max="100" step="10" value="30" style="width:100%;accent-color:var(--acc);margin:4px 0 2px">
+      <div class="ayuda" style="display:flex;justify-content:space-between;margin:0 0 12px"><span>0% invisible</span><span>100% siempre visible</span></div>
       <div class="fila" style="margin-bottom:10px">
         <button class="chip" data-pos="abajo" style="flex:1">Selector abajo</button>
         <button class="chip" data-pos="arriba" style="flex:1">Selector arriba</button>
@@ -378,6 +396,11 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
     if(!estado) return;
     document.querySelectorAll('.vbtn').forEach(b=>b.classList.toggle('on', b.dataset.vista===estado.vista));
     document.querySelectorAll('[data-rot]').forEach(b=>b.classList.toggle('on', +b.dataset.rot===estado.rot));
+    const rv = Array.isArray(estado.rotVistas) && estado.rotVistas.length ? estado.rotVistas : ['5s','torre','img'];
+    document.querySelectorAll('[data-rv]').forEach(b=>b.classList.toggle('on', rv.includes(b.dataset.rv)));
+    const al = Object.assign({salta:true, sonido:true}, estado.alertas||{});
+    document.querySelectorAll('[data-al]').forEach(b=>b.classList.toggle('on', String(al[b.dataset.al])===b.dataset.v));
+    if(!arrastrandoOpac){ const op = typeof estado.opac==='number' ? estado.opac : 30; $('#opac').value = op; $('#opacTxt').textContent = op + '%'; }
     document.querySelectorAll('[data-pos]').forEach(b=>b.classList.toggle('on', b.dataset.pos===(estado.pos||'abajo')));
     const p5 = estado.p5||{}, tc = estado.tc||{};
     document.querySelectorAll('[data-p5]').forEach(b=>b.classList.toggle('on', String(p5[b.dataset.p5])===b.dataset.v));
@@ -436,6 +459,30 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
     const k = b.dataset.tc, v = valor(b.dataset.v), cambio = {[k]: v};
     if(estado){ estado.tc = Object.assign({}, estado.tc, cambio); estado.vista = 'torre'; }
     pintar(); mandar({vista:'torre', tc:cambio}, 'Torre: ' + b.textContent.trim());
+  }));
+  // qué entra en la rotación
+  document.querySelectorAll('[data-rv]').forEach(b=>b.addEventListener('click',()=>{
+    const actual = Array.isArray(estado.rotVistas) && estado.rotVistas.length ? estado.rotVistas.slice() : ['5s','torre','img'];
+    const k = actual.indexOf(b.dataset.rv);
+    if(k>=0){ if(actual.length===1) return toast('Debe quedar al menos uno'); actual.splice(k,1); } else actual.push(b.dataset.rv);
+    const orden = ['5s','torre','img'].filter(v=>actual.includes(v));
+    estado.rotVistas = orden; pintar();
+    const nom = {'5s':'5S · OWD', torre:'Torre', img:'Imágenes'};
+    mandar({rotVistas:orden}, 'Rotación: ' + orden.map(v=>nom[v]).join(' + '));
+  }));
+  // transparencia del selector
+  let arrastrandoOpac = false, tOpac = null;
+  $('#opac').addEventListener('input', e=>{ arrastrandoOpac = true; $('#opacTxt').textContent = e.target.value + '%'; });
+  $('#opac').addEventListener('change', e=>{
+    const v = +e.target.value; estado.opac = v;
+    clearTimeout(tOpac); tOpac = setTimeout(()=>{ arrastrandoOpac = false; }, 1500);
+    mandar({opac:v}, 'Selector al ' + v + '% cuando nadie lo toca');
+  });
+  // alertas de la Torre
+  document.querySelectorAll('[data-al]').forEach(b=>b.addEventListener('click',()=>{
+    const cambio = {[b.dataset.al]: b.dataset.v==='true'};
+    estado.alertas = Object.assign({salta:true, sonido:true}, estado.alertas, cambio); pintar();
+    mandar({alertas:cambio}, 'Alertas: ' + b.textContent.trim());
   }));
   $('#btnFit').addEventListener('click',()=>mandar({vista:'torre', tc:{encuadrar:true}}, 'Encuadrando el mapa'));
 

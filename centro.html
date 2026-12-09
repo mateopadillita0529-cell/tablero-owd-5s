@@ -24,7 +24,13 @@
     background:var(--pill);border:1px solid var(--line);
     box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(8px);
     transition:opacity .4s ease, transform .4s ease;user-select:none;-webkit-user-select:none}
-  #dock.dim{opacity:.28}
+  #dock.dim{opacity:var(--dimOp,.28)}
+  /* aviso de alerta de la Torre */
+  #alertaTV{position:fixed;left:50%;top:18px;transform:translate(-50%,-140%);z-index:60;padding:14px 26px;border-radius:14px;
+    background:#c62828;color:#fff;font:700 26px "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);transition:transform .35s ease;pointer-events:none}
+  #alertaTV.on{transform:translate(-50%,0);animation:lat 1s ease-in-out infinite}
+  @keyframes lat{50%{background:#8e0000}}
   #dock.top{top:14px;bottom:auto}
   .tab{appearance:none;border:0;cursor:pointer;border-radius:999px;
     padding:12px 22px;min-height:52px;display:flex;align-items:center;gap:10px;
@@ -96,7 +102,7 @@ const VISTAS = [
   { id:'img',   nombre:'Imágenes',         ico:'🖼️', src:null }   // la llena el control remoto
 ];
 // Control remoto (control.html). Si URL queda vacía, el control está apagado.
-const VERSION_CENTRO = '2026-12-07-v5';   // cambia en cada actualización
+const VERSION_CENTRO = '2026-12-09-v6';   // cambia en cada actualización
 const REMOTO = {
   url:   'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HBmCIny1nRrVS1-hP7_WpxPNr_26EerxE8STflWeyq7w/exec',
   token: '4ItpkbaOpOHDM-INSumqyA3QWJWebhIA',
@@ -107,6 +113,7 @@ const REMOTO = {
 <div id="marcos"></div>
 
 <nav id="dock" aria-label="Cambiar tablero"></nav>
+<div id="alertaTV" role="alert"></div>
 
 <div id="ajustes" role="dialog" aria-label="Ajustes">
   <h3>Ajustes de pantalla</h3>
@@ -175,7 +182,9 @@ const REMOTO = {
     <button class="mini" id="btnFull" title="Pantalla completa">⛶</button>
     <span id="rem" title="Control remoto"></span>`;
 
-  function mostrar(id){
+  let volverA = null;        // a dónde regresar cuando se atienda una alerta de la Torre
+  function mostrar(id, porAlerta){
+    if(!porAlerta) volverA = null;
     actual = id;
     store.set('vista', id);
     VISTAS.forEach(v=>{
@@ -188,8 +197,10 @@ const REMOTO = {
   }
   // la rotación salta "Imágenes" si no hay ninguna seleccionada
   window.__hayImgs = false;
+  function rotVistas(){ try{ const r = JSON.parse(store.get('rotVistas','null')); if(Array.isArray(r) && r.length) return r; }catch(e){} return VISTAS.map(v=>v.id); }
   function siguiente(){
-    const vs = VISTAS.filter(v=>v.src || window.__hayImgs || v.id===actual);
+    const rv = rotVistas();
+    const vs = VISTAS.filter(v=>(rv.includes(v.id) && (v.src || window.__hayImgs)) || v.id===actual);
     const i = vs.findIndex(v=>v.id===actual);
     mostrar(vs[(i+1)%vs.length].id);
   }
@@ -200,6 +211,8 @@ const REMOTO = {
   });
 
   // ---- Atenuar el selector cuando no se usa ----
+  function aplicarOpac(v){ const n = Math.max(0, Math.min(100, +v)); dock.style.setProperty('--dimOp', String(n/100)); }
+  aplicarOpac(store.get('opac','28'));
   let tDim;
   function despertar(){
     dock.classList.remove('dim');
@@ -228,7 +241,7 @@ const REMOTO = {
     clearTimeout(tRot);
     inicioRot = Date.now();
     if(rotSeg>0) tRot = setTimeout(()=>{
-      if(Date.now() < pausadoHasta){ reiniciarRotacion(); return; }
+      if(Date.now() < pausadoHasta || alertaActiva()){ reiniciarRotacion(); return; }
       siguiente();
     }, rotSeg*1000);
     btnAj.classList.toggle('on', rotSeg>0);
@@ -290,6 +303,71 @@ const REMOTO = {
 
   mostrar(actual);
 
+  // ---- Alertas de la Torre: saltar, sonar y volver ----
+  // Revisa cada segundo las fallas de velocidad y los pánicos pendientes de la
+  // Torre (aunque esté oculta). Si llega uno nuevo: pasa a la Torre, suena y
+  // pausa la rotación. Cuando se atienden todas, vuelve a donde estaba.
+  const cfgAl = ()=>{ try{ return Object.assign({salta:true, sonido:true}, JSON.parse(store.get('alertas','{}'))); }catch(e){ return {salta:true, sonido:true}; } };
+  let prevF = null, prevP = null, hayAlerta = false, tVolver = null, tAviso = null;
+  function alertaActiva(){ return hayAlerta && cfgAl().salta && actual === 'torre'; }
+
+  // sonido propio del televisor (por si el de la Torre está apagado o bloqueado)
+  let actxTV = null;
+  function desbloquearAudio(){ try{ actxTV = actxTV || new (window.AudioContext||window.webkitAudioContext)(); if(actxTV.state==='suspended') actxTV.resume(); }catch(e){} }
+  document.addEventListener('pointerdown', desbloquearAudio, true);
+  VISTAS.filter(v=>v.src).forEach(v=>$('#f_'+v.id).addEventListener('load', ()=>{ try{ $('#f_'+v.id).contentWindow.addEventListener('pointerdown', desbloquearAudio, true); }catch(e){} }));
+  function tono(f, dur, t0){ const o = actxTV.createOscillator(), g = actxTV.createGain(); o.frequency.value = f; o.connect(g); g.connect(actxTV.destination);
+    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.25, t0+.02); g.gain.exponentialRampToValueAtTime(.0001, t0+dur); o.start(t0); o.stop(t0+dur+.05); }
+  function sonar(tipo){
+    try{
+      desbloquearAudio(); if(!actxTV) return;
+      const t = actxTV.currentTime + .05;
+      if(tipo==='panico'){ for(let i=0;i<4;i++){ tono(1000,.25,t+i*.6); tono(750,.25,t+i*.6+.3); } }
+      else { tono(880,.3,t); tono(880,.3,t+.38); tono(1100,.45,t+.76); }
+    }catch(e){}
+  }
+  function aviso(txt){
+    const a = $('#alertaTV'); a.textContent = txt; a.classList.add('on');
+    clearTimeout(tAviso); tAviso = setTimeout(()=>a.classList.remove('on'), 8000);
+  }
+  function leerTorre(){
+    const f = $('#f_torre');
+    let w, d; try{ w = f.contentWindow; d = f.contentDocument; }catch(e){ return null; }
+    if(!d || !d.querySelector('#fCd button')) return null;          // sin sesión de MyGeotab
+    let nF = 0, nP = 0, sonTorre = false;
+    try{
+      nF = w.eval('fallaQ.filter(x=>!x.ackd).length');
+      nP = w.eval('panicQueue.filter(x=>!x.ackd).length');
+      sonTorre = !!w.eval('S.sound && typeof actx!=="undefined" && actx && actx.state==="running"');
+    }catch(e){
+      // respaldo: mirar si los avisos están a la vista
+      const vis = id => { const el = d.getElementById(id); return el && getComputedStyle(el).display !== 'none' ? 1 : 0; };
+      nF = vis('falla'); nP = vis('panic');
+    }
+    return { nF, nP, sonTorre };
+  }
+  setInterval(()=>{
+    const r = leerTorre();
+    if(!r){ hayAlerta = false; return; }
+    const cfg = cfgAl();
+    if(prevF === null){ prevF = r.nF; prevP = r.nP; }           // al arrancar no salta por alertas viejas
+    const nuevoP = r.nP > prevP, nuevoF = r.nF > prevF;
+    hayAlerta = (r.nF + r.nP) > 0;
+    if((nuevoP || nuevoF) && cfg.salta){
+      if(actual !== 'torre'){ volverA = volverA || actual; mostrar('torre', true); }
+      aviso(nuevoP ? '🚨 Pánico · Torre de Control' : '⚠️ Alerta de velocidad · Torre de Control');
+      // suena el televisor solo si la Torre no pudo sonar por su cuenta
+      if(cfg.sonido) setTimeout(()=>{ const r2 = leerTorre(); if(!(r2 && r2.sonTorre)) sonar(nuevoP ? 'panico' : 'falla'); }, 600);
+    }
+    if(hayAlerta){ clearTimeout(tVolver); tVolver = null; }
+    else if(volverA && !tVolver){
+      // todas atendidas: volver a donde estaba después de unos segundos
+      tVolver = setTimeout(()=>{ if(actual === 'torre' && volverA) mostrar(volverA); volverA = null; tVolver = null; }, 8000);
+    }
+    prevF = r.nF; prevP = r.nP;
+  }, 1000);
+  window.__alertas = { leerTorre, sonar, aviso };   // para pruebas
+
   // ---- Control remoto: revisa órdenes nuevas cada pocos segundos ----
   if(REMOTO.url && !/^__/.test(REMOTO.url)){
     const punto = $('#rem');
@@ -304,6 +382,9 @@ const REMOTO = {
         fallos = 0; punto.className = 'on';
         pintarImagenes(st.img);
         mandosInternos(st);
+        if(Array.isArray(st.rotVistas)) store.set('rotVistas', JSON.stringify(st.rotVistas));
+        if(typeof st.opac === 'number' && String(st.opac) !== store.get('opac','28')){ store.set('opac', String(st.opac)); aplicarOpac(st.opac); }
+        if(st.alertas) store.set('alertas', JSON.stringify(st.alertas));
         if(st.seq !== ultSeq){
           ultSeq = st.seq; store.set('rseq', st.seq);
           if(st.seq > 0){
