@@ -76,6 +76,45 @@
     padding:18px 16px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
   #hoja .btn{flex:none;text-align:left}
   .ayuda{color:var(--mut);font-size:13px;line-height:1.4;margin-top:6px}
+  .ayuda.centro{text-align:center}
+  /* ---- diseño por pestañas ---- */
+  #vCtl{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .cab{position:sticky;top:0;z-index:5;margin:0 -16px 14px;padding:10px 16px 12px;background:rgba(11,18,32,.94);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .cab .tv{gap:10px}
+  .cab .tv>div{flex:1}
+  .cab .tv b{font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cab .tv small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cab .menu{width:40px;height:40px;flex:none}
+  .aviso{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 10px;border-radius:12px;
+    background:rgba(245,179,1,.12);border:1px solid rgba(245,179,1,.4);font-size:14px}
+  .aviso span{flex:1}.aviso .btn{flex:none;padding:10px 14px}
+  .nota{float:right;font:500 12px Barlow;letter-spacing:0;text-transform:none;color:var(--mut)}
+  .lbl::after{content:'';display:table;clear:both}
+  .nota.abajo{float:none;display:block;margin-top:2px}
+  .seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+  .seg button{appearance:none;flex:1;min-width:0;border:0;background:transparent;color:var(--txt);border-radius:9px;
+    padding:11px 4px;font:600 14px Barlow;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seg button.on{background:var(--acc);color:#141a26}
+  .seg button:active{background:rgba(255,255,255,.08)}
+  .fl{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px;margin-bottom:10px}
+  .fl>span{font-size:14px;color:var(--mut)}
+  .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .tiles.t5{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .tiles.t5 .tile{font-size:11px}
+  .tile{appearance:none;cursor:pointer;border:2px solid var(--line);background:var(--card2);color:var(--txt);border-radius:14px;
+    padding:10px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12.5px/1.1 Barlow;text-align:center}
+  .tile span{font-size:22px}
+  .tile.on{border-color:var(--acc);background:rgba(245,179,1,.14);color:var(--acc)}
+  .tile:active{transform:scale(.96)}
+  .btn.grande{width:100%;padding:16px;font-size:17px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;
+    background:rgba(13,20,36,.97);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+  .tabs button{appearance:none;border:0;background:transparent;color:var(--mut);flex:1;max-width:96px;display:flex;flex-direction:column;
+    align-items:center;gap:2px;padding:6px 0;font:600 11.5px Barlow;cursor:pointer;border-radius:12px}
+  .tabs button span{font-size:21px;filter:grayscale(.6);opacity:.8}
+  .tabs button.on{color:var(--acc)}
+  .tabs button.on span{filter:none;opacity:1}
   .sublbl{font:700 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:4px 0 8px}
   .galeria{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}
   .ft{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--card2);border:2px solid transparent;cursor:pointer;
@@ -110,169 +149,151 @@
 
   <!-- ===================== CONTROL ===================== -->
   <section id="vCtl" class="hide">
-    <div class="top">
-      <div><h1>Centro de Control · <b>Llanos</b></h1><div class="sub">Control remoto</div></div>
-      <button class="menu" id="btnMenu" aria-label="Más opciones">⋯</button>
-    </div>
-
-    <div class="card">
+    <!-- cabecera fija: estado del televisor -->
+    <header class="cab">
       <div class="tv">
         <span class="led" id="led"></span>
-        <div><b id="tvTxt">Buscando el televisor…</b><small id="tvSub">&nbsp;</small></div>
+        <div style="min-width:0"><b id="tvTxt">Buscando el televisor…</b><small id="tvSub">&nbsp;</small></div>
+        <button class="menu" id="btnMenu" aria-label="Más opciones">⋯</button>
       </div>
-      <div id="tvVieja" class="hide" style="margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(245,179,1,.12);border:1px solid rgba(245,179,1,.4);font-size:14px">
-        El televisor tiene una versión anterior del selector.
-        <button class="btn prim" id="btnAct2" style="width:100%;margin-top:8px">⬆ Actualizar ahora</button>
+      <div id="tvVieja" class="hide aviso">
+        <span>El televisor tiene una versión anterior.</span>
+        <button class="btn prim" id="btnAct2">⬆ Actualizar</button>
+      </div>
+    </header>
+
+    <!-- ============ INICIO ============ -->
+    <div class="pag" data-pag="inicio">
+      <div class="card">
+        <div class="lbl">Mostrar en el televisor</div>
+        <div class="vistas">
+          <button class="vbtn" data-vista="5s"><span class="ico">📊</span>5S · OWD</button>
+          <button class="vbtn" data-vista="torre"><span class="ico">🛰️</span>Torre</button>
+          <button class="vbtn" data-vista="img"><span class="ico">🖼️</span>Imágenes</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="lbl">Rotación automática</div>
+        <div class="seg" style="margin-bottom:12px">
+          <button data-rot="0">Off</button><button data-rot="60">1 min</button><button data-rot="120">2 min</button><button data-rot="300">5 min</button><button data-rot="600">10 min</button>
+        </div>
+        <div class="sublbl">Qué entra</div>
+        <div class="seg">
+          <button data-rv="5s">📊 5S·OWD</button><button data-rv="torre">🛰️ Torre</button><button data-rv="img">🖼️ Imágenes</button>
+        </div>
+      </div>
+      <button class="btn grande" id="btnRec">⟳ Recargar el televisor</button>
+      <div class="ayuda centro">Los cambios llegan al televisor en unos 5 segundos.</div>
+    </div>
+
+    <!-- ============ 5S · OWD ============ -->
+    <div class="pag hide" data-pag="5s">
+      <div class="card">
+        <div class="lbl">Sección <span class="nota">el TV pasa a este tablero</span></div>
+        <div class="tiles">
+          <button class="tile" data-p5="sec" data-v="resumen"><span>🏠</span>Resumen</button>
+          <button class="tile" data-p5="sec" data-v="owd"><span>📋</span>OWD</button>
+          <button class="tile" data-p5="sec" data-v="hall"><span>🔎</span>Hallazgos</button>
+          <button class="tile" data-p5="sec" data-v="eval"><span>👥</span>Evaluados</button>
+          <button class="tile" data-p5="sec" data-v="5s"><span>🧹</span>5S</button>
+          <button class="tile" data-p5="sec" data-v="rut"><span>🔁</span>Rutinas</button>
+          <button class="tile" data-p5="sec" data-v="acc"><span>✅</span>Acciones</button>
+          <button class="tile" data-p5="sec" data-v="tab"><span>📈</span>Tableros</button>
+        </div>
+      </div>
+      <div class="card" id="cTab">
+        <div class="lbl">Tableros <span class="nota">ir directo a</span></div>
+        <div class="tiles t4">
+          <button class="tile" data-p5="tb" data-v="mensual"><span>🗓️</span>Mensual</button>
+          <button class="tile" data-p5="tb" data-v="diaria"><span>📅</span>Diaria</button>
+          <button class="tile" data-p5="tb" data-v="uc"><span>🚚</span>UC · Reparto</button>
+          <button class="tile" data-p5="tb" data-v="ol"><span>🏭</span>OL · Almacén</button>
+        </div>
+        <div class="sublbl" style="margin-top:12px">OL se ve</div>
+        <div class="seg"><button data-p5="ol" data-v="diaria">Como la diaria</button><button data-p5="ol" data-v="turno">Por turno (C · A · B)</button></div>
+      </div>
+      <div class="card">
+        <div class="lbl">Filtros</div>
+        <div class="fl"><span>CD</span><div class="seg"><button data-p5="a" data-v="Todas">Todas</button><button data-p5="a" data-v="DC Villavicencio">V/cio</button><button data-p5="a" data-v="DC Yopal">Yopal</button></div></div>
+        <div class="fl"><span>Grupo</span><div class="seg"><button data-p5="g" data-v="Ambos">Todos</button><button data-p5="g" data-v="UC">UC</button><button data-p5="g" data-v="OL">OL</button></div></div>
+        <div class="fl"><span>Mes</span><div class="seg"><button data-p5="mes" data-v="0">En curso</button><button data-p5="mes" data-v="1">Anterior</button></div></div>
+        <div class="fl"><span>Tema</span><div class="seg"><button data-p5="tema" data-v="claro">☀ Claro</button><button data-p5="tema" data-v="oscuro">🌙 Oscuro</button></div></div>
+        <div class="fl"><span>Auto-cambio</span><div class="seg"><button data-p5="auto" data-v="true">On</button><button data-p5="auto" data-v="false">Off</button></div></div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="lbl">Mostrar en el televisor</div>
-      <div class="vistas">
-        <button class="vbtn" data-vista="5s"><span class="ico">📊</span>5S · OWD</button>
-        <button class="vbtn" data-vista="torre"><span class="ico">🛰️</span>Torre de Control</button>
-        <button class="vbtn" data-vista="img"><span class="ico">🖼️</span>Imágenes</button>
+    <!-- ============ TORRE ============ -->
+    <div class="pag hide" data-pag="torre">
+      <div class="card">
+        <div class="lbl">Torre de Control <span class="nota abajo">Requiere sesión de MyGeotab en el TV</span></div>
+        <div class="fl"><span>CD</span><div class="seg"><button data-tc="cd" data-v="Llanos">Ambos</button><button data-tc="cd" data-v="Villavicencio">V/cio</button><button data-tc="cd" data-v="Yopal">Yopal</button></div></div>
+        <div class="sublbl" style="margin-top:6px">Alertas del turno</div>
+        <div class="tiles t5">
+          <button class="tile" data-tc="alerta" data-v="all"><span>📋</span>Todas</button>
+          <button class="tile" data-tc="alerta" data-v="pend"><span>⚠️</span>Pendientes</button>
+          <button class="tile" data-tc="alerta" data-v="vel"><span>🚀</span>Velocidad</button>
+          <button class="tile" data-tc="alerta" data-v="cond"><span>🧍</span>Conductor</button>
+          <button class="tile" data-tc="alerta" data-v="oper"><span>🚚</span>Operación</button>
+        </div>
+        <div class="fl" style="margin-top:12px"><span>Detenidos</span><div class="seg"><button data-tc="detenidos" data-v="alerta">Con alerta</button><button data-tc="detenidos" data-v="todos">Todos</button></div></div>
+        <div class="fl"><span>Sonido Torre</span><div class="seg"><button data-tc="sonido" data-v="true">🔔 On</button><button data-tc="sonido" data-v="false">🔕 Off</button></div></div>
+        <button class="btn" id="btnFit" style="width:100%;margin-top:4px">🗺️ Encuadrar el mapa</button>
+      </div>
+      <div class="card">
+        <div class="lbl">Cuando llega una falla o un pánico</div>
+        <div class="fl"><span>Saltar a la Torre</span><div class="seg"><button data-al="salta" data-v="true">On</button><button data-al="salta" data-v="false">Off</button></div></div>
+        <div class="fl"><span>Sonar en el TV</span><div class="seg"><button data-al="sonido" data-v="true">On</button><button data-al="sonido" data-v="false">Off</button></div></div>
+        <div class="ayuda">El TV pasa a la Torre, pausa la rotación y vuelve a donde estaba cuando se atiende la alerta.</div>
       </div>
     </div>
 
-    <div class="card" id="c5s">
-      <div class="lbl">📊 5S · OWD <span class="ayuda" style="float:right;margin:0;text-transform:none;letter-spacing:0">al tocar, el TV pasa a este tablero</span></div>
-      <div class="sublbl">Sección</div>
-      <div class="chips" style="margin-bottom:12px">
-        <button class="chip" data-p5="sec" data-v="resumen">Resumen</button>
-        <button class="chip" data-p5="sec" data-v="owd">OWD · General</button>
-        <button class="chip" data-p5="sec" data-v="hall">OWD · Hallazgos</button>
-        <button class="chip" data-p5="sec" data-v="eval">OWD · Evaluados</button>
-        <button class="chip" data-p5="sec" data-v="5s">5S</button>
-        <button class="chip" data-p5="sec" data-v="rut">Rutinas</button>
-        <button class="chip" data-p5="sec" data-v="acc">Acciones</button>
-        <button class="chip" data-p5="sec" data-v="tab">Tableros</button>
+    <!-- ============ IMÁGENES ============ -->
+    <div class="pag hide" data-pag="img">
+      <div class="card" id="cImg">
+        <div class="lbl">Imágenes <span id="imgCuenta" class="nota"></span></div>
+        <label class="btn" style="display:block;text-align:center;margin-bottom:12px">
+          ＋ Subir imágenes
+          <input type="file" id="inFile" accept="image/*" multiple hidden>
+        </label>
+        <div id="subiendo" class="ayuda hide" style="margin:-4px 0 10px"></div>
+        <div class="galeria" id="gal"><div class="ayuda">Cargando…</div></div>
+        <div class="ayuda" style="margin:2px 0 4px">Toca para elegir (el número es el orden). Mantén presionada para renombrar o borrar.</div>
       </div>
-      <div class="sublbl">CD</div>
-      <div class="chips" style="margin-bottom:12px">
-        <button class="chip" data-p5="a" data-v="Todas">Todas</button>
-        <button class="chip" data-p5="a" data-v="DC Villavicencio">Villavicencio</button>
-        <button class="chip" data-p5="a" data-v="DC Yopal">Yopal</button>
-      </div>
-      <div class="sublbl">Grupo</div>
-      <div class="chips" style="margin-bottom:12px">
-        <button class="chip" data-p5="g" data-v="Ambos">Todos</button>
-        <button class="chip" data-p5="g" data-v="UC">UC</button>
-        <button class="chip" data-p5="g" data-v="OL">OL</button>
-      </div>
-      <div class="sublbl">Mes</div>
-      <div class="chips" style="margin-bottom:12px">
-        <button class="chip" data-p5="mes" data-v="0">Mes en curso</button>
-        <button class="chip" data-p5="mes" data-v="1">Mes anterior</button>
-      </div>
-      <div class="sublbl">Pantalla del tablero</div>
-      <div class="chips">
-        <button class="chip" data-p5="tema" data-v="claro">☀ Claro</button>
-        <button class="chip" data-p5="tema" data-v="oscuro">🌙 Oscuro</button>
-        <button class="chip" data-p5="auto" data-v="true">⟳ Auto-cambio ON</button>
-        <button class="chip" data-p5="auto" data-v="false">Auto-cambio OFF</button>
+      <div class="card">
+        <div class="lbl">Cómo se ve</div>
+        <div class="seg" id="chModo" style="margin-bottom:10px"><button data-modo="una">Una</button><button data-modo="pres">Presentación</button><button data-modo="mosaico">Mosaico</button></div>
+        <div class="seg hide" id="chSeg" style="margin-bottom:10px"><button data-seg="5">5 s</button><button data-seg="10">10 s</button><button data-seg="20">20 s</button><button data-seg="30">30 s</button><button data-seg="60">1 min</button></div>
+        <div class="seg" id="chAj" style="margin-bottom:10px"><button data-aj="contain">Completa</button><button data-aj="cover">Llenar pantalla</button></div>
+        <div class="seg" id="chTit" style="margin-bottom:12px"><button data-tit="1">Con título</button><button data-tit="0">Sin título</button></div>
+        <button class="btn prim" id="btnImgTV" style="width:100%">📺 Mostrar en el televisor</button>
+        <div class="ayuda" id="imgNota"></div>
       </div>
     </div>
 
-    <div class="card" id="cTorre">
-      <div class="lbl">🛰️ Torre de Control <span class="ayuda" style="float:right;margin:0;text-transform:none;letter-spacing:0">requiere sesión de MyGeotab en el TV</span></div>
-      <div class="sublbl">CD</div>
-      <div class="chips" style="margin-bottom:12px">
-        <button class="chip" data-tc="cd" data-v="Llanos">Villavicencio + Yopal</button>
-        <button class="chip" data-tc="cd" data-v="Villavicencio">Villavicencio</button>
-        <button class="chip" data-tc="cd" data-v="Yopal">Yopal</button>
+    <!-- ============ AJUSTES ============ -->
+    <div class="pag hide" data-pag="ajustes">
+      <div class="card">
+        <div class="lbl">Selector del televisor</div>
+        <div class="sublbl">Visibilidad cuando nadie lo toca: <b id="opacTxt" style="color:var(--txt)">28%</b></div>
+        <input type="range" id="opac" min="0" max="100" step="10" value="30" style="width:100%;accent-color:var(--acc);margin:4px 0 2px">
+        <div class="ayuda" style="display:flex;justify-content:space-between;margin:0 0 12px"><span>0% invisible</span><span>100% siempre visible</span></div>
+        <div class="fl"><span>Posición</span><div class="seg"><button data-pos="abajo">Abajo</button><button data-pos="arriba">Arriba</button></div></div>
       </div>
-      <div class="sublbl">Alertas del turno</div>
-      <div class="chips" style="margin-bottom:12px">
-        <button class="chip" data-tc="alerta" data-v="all">Todas</button>
-        <button class="chip" data-tc="alerta" data-v="pend">⚠️ Pendientes</button>
-        <button class="chip" data-tc="alerta" data-v="vel">🚀 Velocidad</button>
-        <button class="chip" data-tc="alerta" data-v="cond">🧍 Conductor</button>
-        <button class="chip" data-tc="alerta" data-v="oper">🚚 Operación</button>
+      <div class="card">
+        <div class="lbl">Versión del televisor</div>
+        <button class="btn" id="btnAct" style="width:100%">⬆ Actualizar versión del televisor</button>
+        <div class="ayuda">Trae los cambios nuevos del selector. El TV sale de pantalla completa y vuelve con el primer toque.</div>
       </div>
-      <div class="sublbl">Mapa y sonido</div>
-      <div class="chips" style="margin-bottom:12px">
-        <button class="chip" data-tc="detenidos" data-v="alerta">Detenidos: solo con alerta</button>
-        <button class="chip" data-tc="detenidos" data-v="todos">Detenidos: todos</button>
-        <button class="chip" data-tc="sonido" data-v="true">🔔 Sonido ON</button>
-        <button class="chip" data-tc="sonido" data-v="false">🔕 Sonido OFF</button>
-      </div>
-      <button class="btn" id="btnFit" style="width:100%;margin-bottom:12px">🗺️ Encuadrar el mapa</button>
-      <div class="sublbl">Cuando llega una falla de velocidad o un pánico</div>
-      <div class="chips">
-        <button class="chip" data-al="salta" data-v="true">🚨 Saltar a la Torre ON</button>
-        <button class="chip" data-al="salta" data-v="false">Saltar OFF</button>
-        <button class="chip" data-al="sonido" data-v="true">🔊 Sonar en el TV ON</button>
-        <button class="chip" data-al="sonido" data-v="false">Sonar OFF</button>
-      </div>
-      <div class="ayuda">El TV pasa a la Torre, pausa la rotación y, cuando se atiende la alerta, vuelve a donde estaba.</div>
     </div>
 
-    <div class="card" id="cImg">
-      <div class="lbl">Imágenes <span id="imgCuenta" style="float:right;text-transform:none;letter-spacing:0"></span></div>
-      <label class="btn" style="display:block;text-align:center;margin-bottom:12px">
-        ＋ Subir imágenes
-        <input type="file" id="inFile" accept="image/*" multiple hidden>
-      </label>
-      <div id="subiendo" class="ayuda hide" style="margin:-4px 0 10px"></div>
-      <div class="galeria" id="gal"><div class="ayuda">Cargando…</div></div>
-      <div class="ayuda" style="margin:2px 0 14px">Toca una imagen para elegirla; el número es el orden en que sale. Mantén presionada para renombrar o borrar.</div>
-
-      <div class="sublbl">Cómo se ve</div>
-      <div class="chips" id="chModo" style="margin-bottom:10px">
-        <button class="chip" data-modo="una">Una imagen</button>
-        <button class="chip" data-modo="pres">Presentación</button>
-        <button class="chip" data-modo="mosaico">Mosaico</button>
-      </div>
-      <div class="chips hide" id="chSeg" style="margin-bottom:10px">
-        <span class="ayuda" style="margin:0 4px 0 0;align-self:center">Cambia cada</span>
-        <button class="chip" data-seg="5">5 s</button><button class="chip" data-seg="10">10 s</button>
-        <button class="chip" data-seg="20">20 s</button><button class="chip" data-seg="30">30 s</button><button class="chip" data-seg="60">1 min</button>
-      </div>
-      <div class="chips" id="chAj" style="margin-bottom:10px">
-        <button class="chip" data-aj="contain">Completa (sin recortar)</button>
-        <button class="chip" data-aj="cover">Llenar pantalla</button>
-      </div>
-      <div class="chips" id="chTit" style="margin-bottom:14px">
-        <button class="chip" data-tit="1">Con título</button>
-        <button class="chip" data-tit="0">Sin título</button>
-      </div>
-      <button class="btn prim" id="btnImgTV" style="width:100%">📺 Mostrar en el televisor</button>
-      <div class="ayuda" id="imgNota"></div>
-    </div>
-
-    <div class="card">
-      <div class="lbl">Rotación automática</div>
-      <div class="chips" id="chRot">
-        <button class="chip" data-rot="0">Apagada</button>
-        <button class="chip" data-rot="60">1 min</button>
-        <button class="chip" data-rot="120">2 min</button>
-        <button class="chip" data-rot="300">5 min</button>
-        <button class="chip" data-rot="600">10 min</button>
-      </div>
-      <div class="sublbl" style="margin-top:12px">Qué entra en la rotación</div>
-      <div class="chips">
-        <button class="chip" data-rv="5s">📊 5S · OWD</button>
-        <button class="chip" data-rv="torre">🛰️ Torre</button>
-        <button class="chip" data-rv="img">🖼️ Imágenes</button>
-      </div>
-      <div class="ayuda">Toca para incluir o quitar. Imágenes solo entra si hay alguna elegida.</div>
-    </div>
-
-    <div class="card">
-      <div class="lbl">Pantalla</div>
-      <div class="sublbl">Visibilidad del selector cuando nadie lo toca: <b id="opacTxt" style="color:var(--txt)">28%</b></div>
-      <input type="range" id="opac" min="0" max="100" step="10" value="30" style="width:100%;accent-color:var(--acc);margin:4px 0 2px">
-      <div class="ayuda" style="display:flex;justify-content:space-between;margin:0 0 12px"><span>0% invisible</span><span>100% siempre visible</span></div>
-      <div class="fila" style="margin-bottom:10px">
-        <button class="chip" data-pos="abajo" style="flex:1">Selector abajo</button>
-        <button class="chip" data-pos="arriba" style="flex:1">Selector arriba</button>
-      </div>
-      <button class="btn prim" id="btnRec" style="width:100%">⟳ Recargar el televisor</button>
-      <button class="btn" id="btnAct" style="width:100%;margin-top:10px">⬆ Actualizar versión del televisor</button>
-      <div class="ayuda">"Actualizar" trae los cambios nuevos del selector; el TV sale de pantalla completa y vuelve con el primer toque.</div>
-      <div class="ayuda">Los cambios llegan al televisor en unos 5 segundos.</div>
-    </div>
+    <!-- barra de pestañas -->
+    <nav class="tabs" id="tabs">
+      <button data-ir="inicio" class="on"><span>🏠</span>Inicio</button>
+      <button data-ir="5s"><span>📊</span>5S·OWD</button>
+      <button data-ir="torre"><span>🛰️</span>Torre</button>
+      <button data-ir="img"><span>🖼️</span>Imágenes</button>
+      <button data-ir="ajustes"><span>⚙️</span>Ajustes</button>
+    </nav>
   </section>
 </div>
 
@@ -444,21 +465,26 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
     const m = /VERSION_CENTRO\s*=\s*'([^']+)'/.exec(t); verPublicada = m ? m[1] : null; pintar();
   }).catch(()=>{});
 
+  const etiqueta = b => { const sp = b.querySelector('span'); return (sp ? b.textContent.replace(sp.textContent,'') : b.textContent).trim(); };
   // mandos internos de cada tablero
   const valor = v => v==='true' ? true : v==='false' ? false : /^\d+$/.test(v) ? +v : v;
   const nomSec = {resumen:'Resumen', owd:'OWD · General', hall:'OWD · Hallazgos', eval:'OWD · Evaluados', '5s':'5S', rut:'Rutinas', acc:'Acciones', tab:'Tableros'};
   document.querySelectorAll('[data-p5]').forEach(b=>b.addEventListener('click',()=>{
     const k = b.dataset.p5, v = valor(b.dataset.v), cambio = {[k]: v};
-    let msg = '5S · OWD: ' + b.textContent.trim();
-    // al escoger sección se apaga el auto-cambio para que el tablero no se mueva solo
-    if(k==='sec' && (estado.p5||{}).auto !== false){ cambio.auto = false; msg = '5S · OWD → ' + nomSec[v] + ' (auto-cambio apagado)'; }
+    let msg = '5S · OWD: ' + etiqueta(b);
+    // ir a un tablero: primero la sección Tableros
+    if(k==='tb'){ cambio.sec = 'tab'; msg = 'Tableros → ' + etiqueta(b); }
+    if(k==='ol') msg = 'OL: ' + etiqueta(b).toLowerCase();
+    // al escoger sección o tablero se apaga el auto-cambio para que no se mueva solo
+    if((k==='sec' || k==='tb') && (estado.p5||{}).auto !== false){ cambio.auto = false; msg += ' (auto-cambio apagado)'; }
+    if(k==='sec') msg = msg.replace('5S · OWD: ' + etiqueta(b), '5S · OWD → ' + nomSec[v]);
     if(estado){ estado.p5 = Object.assign({}, estado.p5, cambio); estado.vista = '5s'; }
     pintar(); mandar({vista:'5s', p5:cambio}, msg);
   }));
   document.querySelectorAll('[data-tc]').forEach(b=>b.addEventListener('click',()=>{
     const k = b.dataset.tc, v = valor(b.dataset.v), cambio = {[k]: v};
     if(estado){ estado.tc = Object.assign({}, estado.tc, cambio); estado.vista = 'torre'; }
-    pintar(); mandar({vista:'torre', tc:cambio}, 'Torre: ' + b.textContent.trim());
+    pintar(); mandar({vista:'torre', tc:cambio}, 'Torre: ' + etiqueta(b));
   }));
   // qué entra en la rotación
   document.querySelectorAll('[data-rv]').forEach(b=>b.addEventListener('click',()=>{
@@ -482,7 +508,7 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
   document.querySelectorAll('[data-al]').forEach(b=>b.addEventListener('click',()=>{
     const cambio = {[b.dataset.al]: b.dataset.v==='true'};
     estado.alertas = Object.assign({salta:true, sonido:true}, estado.alertas, cambio); pintar();
-    mandar({alertas:cambio}, 'Alertas: ' + b.textContent.trim());
+    mandar({alertas:cambio}, (b.dataset.al==='salta' ? 'Saltar a la Torre: ' : 'Sonar en el TV: ') + b.textContent.trim());
   }));
   $('#btnFit').addEventListener('click',()=>mandar({vista:'torre', tc:{encuadrar:true}}, 'Encuadrando el mapa'));
 
@@ -619,6 +645,16 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
     toast(ok ? `${ok} imagen${ok>1?'es':''} subida${ok>1?'s':''} ✔` : 'No se pudo subir');
     await cargarImgs();
   });
+
+  /* ================= PESTAÑAS ================= */
+  function irA(pag){
+    if(!document.querySelector(`.pag[data-pag="${pag}"]`)) pag = 'inicio';
+    document.querySelectorAll('.pag').forEach(x=>x.classList.toggle('hide', x.dataset.pag!==pag));
+    document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on', x.dataset.ir===pag));
+    ls.set('pag', pag); window.scrollTo(0,0);
+  }
+  $('#tabs').addEventListener('click', e=>{ const b = e.target.closest('button'); if(b) irA(b.dataset.ir); });
+  irA(ls.get('pag') || 'inicio');
 
   /* ================= ARRANQUE ================= */
   (async function(){

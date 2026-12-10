@@ -102,7 +102,7 @@ const VISTAS = [
   { id:'img',   nombre:'Imágenes',         ico:'🖼️', src:null }   // la llena el control remoto
 ];
 // Control remoto (control.html). Si URL queda vacía, el control está apagado.
-const VERSION_CENTRO = '2026-12-09-v6';   // cambia en cada actualización
+const VERSION_CENTRO = '2026-12-10-v7';   // cambia en cada actualización
 const REMOTO = {
   url:   'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HBmCIny1nRrVS1-hP7_WpxPNr_26EerxE8STflWeyq7w/exec',
   token: '4ItpkbaOpOHDM-INSumqyA3QWJWebhIA',
@@ -436,7 +436,8 @@ const REMOTO = {
       if(!d) return false;
       const q = s => visible(d, s);
       // la sección va primero: al cambiar de pantalla el tablero reinicia algunos filtros
-      campos = campos.slice().sort((x,y)=> (x==='sec'?-1:0) - (y==='sec'?-1:0));
+      const rango = k => k==='sec' ? -1 : k==='tb' ? 1 : 0;
+      campos = campos.slice().sort((x,y)=> rango(x) - rango(y));
       for(const k of campos){
         if(k==='sec'){
           const sub = {owd:'owd', hall:'hall', eval:'eval', rut:'rut', acc:'acc'}[p.sec];
@@ -450,6 +451,17 @@ const REMOTO = {
         if(k==='mes'){ const ms = d.querySelectorAll('[data-mk]'); clic(ms[p.mes]); try{ d.body.click(); }catch(e){} await esperar(700); }
         if(k==='tema'){ const claro = d.body.classList.contains('light'); if(claro !== (p.tema==='claro')) clic(q('#tgTheme')); }
         if(k==='auto'){ const b = q('#tgAuto'); if(b && b.classList.contains('on') !== !!p.auto) clic(b); }
+        if(k==='ol'){
+          const b = d.getElementById('tbOLt');
+          // el botón ofrece el modo contrario al actual
+          if(b){ const ofrece = /por turno/i.test(b.textContent) ? 'turno' : 'diaria'; if(ofrece === p.ol) clic(b); }
+        }
+        if(k==='tb'){
+          const id = {mensual:'tbM', diaria:'tbD', uc:'tbU', ol:'tbO'}[p.tb];
+          await esperar(400);
+          const el = id && d.getElementById(id);
+          if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+        }
         await esperar(250);
       }
       return true;
@@ -470,7 +482,7 @@ const REMOTO = {
       return true;
     }
 
-    const TODOS = { p5:['sec','tema','mes','g','a','auto'], tc:['cd','alerta','sonido','detenidos'] };
+    const TODOS = { p5:['sec','tema','mes','g','a','auto','ol','tb'], tc:['cd','alerta','sonido','detenidos'] };
     async function aplicar(clave, p, todo){
       if(!p) return;
       const campos = todo ? TODOS[clave].filter(k=>p.hasOwnProperty(k)) : (p.ult||[]);
