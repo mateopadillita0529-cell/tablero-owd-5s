@@ -1115,6 +1115,7 @@ input:focus{outline:2px solid #c7d2fe;border-color:#a5b4fc}
 .lm-chips{flex:1 1 auto}
 .now .nb.z{opacity:1;border-left-color:#d0d5dd}.now .nb.z b{color:#98a2b3}
 #falla span,#falla small,#falla em{color:var(--mut)!important}
+#falla .placa-grande{color:#111!important}
 #panic,#falla{transition:top .4s}
 
 /* ---- más limpio: sin leyenda, menús en vez de botones sueltos ---- */
@@ -1201,10 +1202,9 @@ input:focus{outline:2px solid #c7d2fe;border-color:#a5b4fc}
     <button class="btn2" id="bCfg" onclick="$('cfgPop').classList.toggle('on')" title="Umbrales de velocidad">⚙️</button>
     <div id="cfgPop"><b>⚙️ Umbrales de velocidad</b>
       <div class="cfg">
-        <div><label>🟡 Aviso ≥ km/h</label><input id="thW" type="number" value="65"></div>
-        <div><label>🔴 Falla ≥ km/h</label><input id="thR" type="number" value="67"></div>
-        <div style="grid-column:span 2"><label>🎯 Próximo a exceder desde km/h</label><input id="thP" type="number" value="58"></div>
-        <input id="thA" type="hidden" value="5">
+        <div><label>🟡 Prealerta ≥ km/h</label><input id="thW" type="number" value="68"></div>
+        <div><label>🔴 Exceso de velocidad ≥ km/h</label><input id="thR" type="number" value="70"></div>
+                <input id="thA" type="hidden" value="5">
       </div><div class="cd">Se confirman con 2 lecturas GPS seguidas.</div></div>
     <button class="btn2" id="bSound">🔔 Sonido: ON</button>
     <button class="btn2" id="bOut">Salir</button>
@@ -1214,7 +1214,7 @@ input:focus{outline:2px solid #c7d2fe;border-color:#a5b4fc}
   <div class="kpis">
     <div class="kpi grp" style="grid-column:span 5"><span class="gt">🛡️ Seguridad en ruta · hoy</span>
       <div class="subs">
-        <div class="sub f" id="kFallaBox" data-k="falla"><i>🔴 Falla ≥67</i><b id="kFalla" style="color:#ff6b3d">0</b><em><span id="kFallaP">0</span> sin llamar · <span id="kAviso">0</span> avisos 65</em></div>
+        <div class="sub f" id="kFallaBox" data-k="falla"><i>🔴 Exceso ≥70</i><b id="kFalla" style="color:#ff6b3d">0</b><em><span id="kFallaP">0</span> sin llamar · <span id="kAviso">0</span> prealertas 68</em></div>
         <div class="sub p" id="kPanicBox" data-k="panic"><i>🚨 Pánico</i><b id="kPanic">0</b></div>
         <div class="sub c" data-k="curve"><i>↪️ Curva</i><b id="kCurve">0</b></div>
         <div class="sub r" data-k="o70"><i>🔺 &gt;70 km/h</i><b id="kO70">0</b></div>
@@ -1248,7 +1248,7 @@ input:focus{outline:2px solid #c7d2fe;border-color:#a5b4fc}
       <div class="mapctl"><button class="btn2" id="bFit">Ver toda la flota</button><button class="btn2" id="bOnlyRoute">Detenidos: solo con alerta</button></div>
       <div id="detail"></div>
       <div id="pinBar"></div>
-      <div class="legend"><span><i style="background:var(--ok)"></i>Normal</span><span><i style="background:var(--warn)"></i>🟡 Aviso 65</span><span><i style="background:var(--bad)"></i>🔴 Falla 67</span><span><i style="background:var(--panic)"></i>Pánico</span><span><i style="background:#5c6a8a"></i>Detenido</span><span style="border:1px dashed #f2a900;border-radius:4px;padding:0 4px">Próximo a exceder</span><span>📍 Evento</span></div>
+      <div class="legend"><span><i style="background:var(--ok)"></i>Normal</span><span><i style="background:var(--warn)"></i>🟡 Prealerta 68</span><span><i style="background:var(--bad)"></i>🔴 Exceso 70</span><span><i style="background:var(--panic)"></i>Pánico</span><span><i style="background:#5c6a8a"></i>Detenido</span><span>📍 Evento</span></div>
     </div>
 
     <!-- DERECHA: alertas -->
@@ -2222,7 +2222,7 @@ const CAMERA_PLATES = new Set(["COJTY657","COJTY667","COJTY679","COJTY712","COJT
 const POLL_STATUS_MS = 12000, POLL_EVENTS_MS = 20000, COOLDOWN_MS = 5*60000, PANIC_RECENT_MS = 30*60000;
 // Suena el exceso de velocidad >65 km/h (la regla que se cobra), en todas las gerencias/regionales
 const SOUND_RULE = /exceso de velocidad[^>]*>\s*65\s*km/i;
-const CAT_LABEL = {panic:"Pánico", crash:"Colisión", curve:"Curva", speed:"Velocidad", driver:"Conductor", harsh:"Conducción brusca", salida:"Salida CD", jornada:"Jornada 10 h", fuel:"Combustible", bad:"🔴 Falla 67", warn:"🟡 Aviso 65"};
+const CAT_LABEL = {panic:"Pánico", crash:"Colisión", curve:"Curva", speed:"Velocidad", driver:"Conductor", harsh:"Conducción brusca", salida:"Salida CD", jornada:"Jornada 10 h", fuel:"Combustible", bad:"🔴 Exceso 70", warn:"🟡 Prealerta 68"};
 function classify(rn){
   if(/p[aá]nico|bot[oó]n pulsado|presion[oó] el bot[oó]n/i.test(rn)) return "panic";
   if(/colisi|accidente/i.test(rn)) return "crash";
@@ -2240,7 +2240,7 @@ let S = { demo:false, server:"my.geotab.com", db:"fleet_colombia", cred:null, gr
 const $ = id => document.getElementById(id);
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hhmm = d => new Date(d).toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
-const th = () => ({w:+$("thW").value||65, r:+$("thR").value||67, a:+$("thA").value||5, p:+($("thP")?.value)||58});
+const th = () => ({w:+$("thW").value||68, r:+$("thR").value||70, a:+$("thA").value||5, p:Infinity});   // p: "próximo a exceder" quitado (16-dic-2026)
 const inCd = id => { const f=S.cdFilter, cd=S.devices[id]?.cd; return f==="all" || (CD_SETS[f] ? CD_SETS[f].includes(cd) : cd===f); };
 try{ JSON.parse(localStorage.getItem("tc_acked")||"[]").forEach(x=>S.acked.add(x)); }catch(e){}
 
@@ -2382,8 +2382,8 @@ function ingest(id, p){
   let lvl = "ok";
   p.stale = !!(p.t && Date.now()-new Date(p.t).getTime() > 10*60000);   // sin reporte hace más de 10 min
   if(p.stale || (!p.driving && p.speed<3)) lvl = "idle";
-  else if(p.speed >= T.r) lvl = "bad";      // falla del conductor (≥67)
-  else if(p.speed >= T.w) lvl = "warn";     // aviso (≥65)
+  else if(p.speed >= T.r) lvl = "bad";      // exceso de velocidad (≥70)
+  else if(p.speed >= T.w) lvl = "warn";     // prealerta (≥68)
   p.lvl = lvl; p.accel = accel; S.cur[id] = p;
   // Se confirma con 2 lecturas seguidas sobre el umbral (descarta picos sueltos del GPS)
   const prev2 = h.length>1 ? h[h.length-2].s : 0;
@@ -2391,7 +2391,7 @@ function ingest(id, p){
   else if(lvl==="warn" && prev2 >= T.w) alertaVel(id, "warn", Math.max(p.speed,prev2), Date.now(), 2, false);
 }
 /* ===== ALERTAS DE VELOCIDAD EN DOS NIVELES =====
-   🟡 Aviso ≥65 km/h: tono corto, queda en la lista.  🔴 Falla del conductor ≥67 km/h: alarma, aviso en pantalla
+   🟡 Prealerta ≥68 km/h: tono corto, queda en la lista.  🔴 Exceso de velocidad ≥70 km/h: alarma, aviso en pantalla
    y botón "Llamé al conductor". Sigue sonando cada 20 s hasta que alguien la atienda. */
 function alertaVel(id, lvl, max, rt, n, late){
   const T=th(), k=id+lvl;
@@ -2402,7 +2402,7 @@ function alertaVel(id, lvl, max, rt, n, late){
     if(rt <= (abierta.lastRt||0)) return;
     abierta.lastRt = rt; abierta.max = Math.max(abierta.max||0, max);
     if(rt - (abierta.burst||0) > 60000){ abierta.burst = rt; abierta.n = (abierta.n||1) + 1; }
-    abierta.txt = `🔴 Falla del conductor · Lectura GPS ${abierta.max} km/h (≥${T.r})${abierta.n>1?` · ${abierta.n} veces sin atender`:""}`;
+    abierta.txt = `🔴 Exceso de velocidad · Lectura GPS ${abierta.max} km/h (≥${T.r})${abierta.n>1?` · ${abierta.n} veces sin atender`:""}`;
     renderFalla(); render(); return;
   }
   if(rt - (S.lastAlertRec[k]||0) <= COOLDOWN_MS) return;
@@ -2411,11 +2411,11 @@ function alertaVel(id, lvl, max, rt, n, late){
   S.lastAlertRec[k]=rt; S.lastAlert[k]=Date.now();
   const tarde = late ? ` · dato recibido tarde, ${Math.round((Date.now()-rt)/60000)} min` : "";
   if(lvl==="warn"){
-    addEvent({id:"w_"+id+"_"+rt, kind:"warn", src:"mon", dev:id, t:new Date(rt).toISOString(), txt:`🟡 Aviso · Lectura GPS ${max} km/h (≥${T.w})${tarde}`}, false);
+    addEvent({id:"w_"+id+"_"+rt, kind:"warn", src:"mon", dev:id, t:new Date(rt).toISOString(), txt:`🟡 Prealerta · Lectura GPS ${max} km/h (≥${T.w})${tarde}`}, false);
     if(!late && S.sound && window.SND.aviso) beep(660,.18);
     return;
   }
-  const e={id:"f_"+id+"_"+rt, max, n:1, burst:rt, lastRt:rt, kind:"bad", src:"mon", dev:id, t:new Date(rt).toISOString(), txt:`🔴 Falla del conductor · Lectura GPS ${max} km/h (≥${T.r})${tarde}`};
+  const e={id:"f_"+id+"_"+rt, max, n:1, burst:rt, lastRt:rt, kind:"bad", src:"mon", dev:id, t:new Date(rt).toISOString(), txt:`🔴 Exceso de velocidad · Lectura GPS ${max} km/h (≥${T.r})${tarde}`};
   e.ackd = S.acked.has(e.id);
   addEvent(e, false);
   if(!late && !e.ackd){ fallaQ.push(e); renderFalla(); if(S.autoLive && tieneCam(S.devices[id])) openLive(id, true); }
@@ -2427,7 +2427,7 @@ function renderFalla(){
   const b=$("falla");
   if(!fallaQ.length || S.fallaMin){ b.style.display="none"; clearInterval(fallaT); fallaT=null; return; }
   const f=fallaQ[fallaQ.length-1], d=S.devices[f.dev]||{name:"?",cd:""}, mas=fallaQ.length-1, cam=tieneCam(d);
-  b.innerHTML = `<b style="font-size:17px">🔴 FALLA DEL CONDUCTOR · ${esc(d.name)}</b> <span class="cd" style="color:#ffd3c4">${esc(f.txt.replace(/^🔴 Falla del conductor · /,""))} · ${hhmm(f.t).slice(0,5)} · CD ${esc(d.cd)}${mas?` · ${mas} placa(s) más: ${fallaQ.slice(0,-1).map(x=>esc(S.devices[x.dev]?.name)).join(", ")}`:""}</span>
+  b.innerHTML = `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px"><b style="font-size:18px">🔴 EXCESO DE VELOCIDAD</b><span class="placa-grande" style="display:inline-block;background:#ffd400;color:#111;border:3px solid #111;border-radius:8px;padding:2px 14px;font:800 32px/1.1 Barlow,Roboto,'Segoe UI',sans-serif;letter-spacing:.06em">${esc(d.name)}</span></div><span class="cd" style="color:#ffd3c4">${esc(f.txt.replace(/^🔴 (Falla del conductor|Exceso de velocidad) · /,""))} · ${hhmm(f.t).slice(0,5)} · CD ${esc(d.cd)}${mas?` · ${mas} placa(s) más: ${fallaQ.slice(0,-1).map(x=>esc(S.devices[x.dev]?.name)).join(", ")}`:""}</span>
     <div class="acts" style="margin-top:6px"><button class="btn" onclick="focusEv('${esc(f.id)}')">📍 Ver dónde</button>
     ${cam?`<button class="btnr" onclick="openLive('${esc(f.dev)}')">🎥 Cabina en vivo</button>`:""}
     <button class="btn" style="background:#2fb36d;color:#fff" onclick="ackFalla('${esc(f.id)}')">📞 Llamé al conductor ✔</button>
@@ -2723,12 +2723,12 @@ function render(){
   $("top6").innerHTML = top.map(id=>{
     const d=S.devices[id], c=S.cur[id], cam=tieneCam(d), sp=c.speed||0;
     const zona = sp>=T6.r ? "bad" : sp>=T6.w ? "warn" : sp>=T6.p ? "near" : "ok";
-    const falta = sp>=T6.r ? `🔴 en falla (≥${T6.r})` : sp>=T6.w ? `🟡 en aviso · a ${T6.r-sp} de falla` : sp>=T6.p ? `⚠ a ${T6.w-sp} km/h del aviso` : `a ${T6.w-sp} km/h del aviso`;
+    const falta = sp>=T6.r ? `🔴 en exceso (≥${T6.r})` : sp>=T6.w ? `🟡 en prealerta · a ${T6.r-sp} del exceso` : `a ${T6.w-sp} km/h de la prealerta`;
     const pct = v => Math.min(100, Math.max(0, (v-40)/(Math.max(T6.r+8,75)-40)*100));
     const tend = c.accel>2?`<span style="color:#ff6b6f">▲ +${c.accel}</span>`:c.accel<-2?`<span style="color:#2fb36d">▼ ${c.accel}</span>`:"estable";
     return `<div class="card ${zona==="near"?"near":c.lvl}" onclick="focusDev('${esc(id)}')"><div class="plate">${esc(d.name)} <span class="cd" style="font-family:Barlow,Roboto,sans-serif;font-size:11px">${esc(d.cd)}</span></div>
       <div class="spd">${sp}<small> km/h</small><span class="tn">${tend}</span></div>
-      <div class="gauge"><i style="width:${pct(sp)}%"></i><u style="left:${pct(T6.p)}%"></u><u style="left:${pct(T6.w)}%;background:var(--vig)"></u><u style="left:${pct(T6.r)}%;background:var(--act)"></u></div>
+      <div class="gauge"><i style="width:${pct(sp)}%"></i><u style="left:${pct(T6.w)}%;background:var(--vig)"></u><u style="left:${pct(T6.r)}%;background:var(--act)"></u></div>
       <div class="meta">${falta}${(j=>j?` · <span style="color:${jorColor(j)}">⏱ ${durTxt(j.el)}</span>`:"")(jornadaInfo(id))}</div>${spark(id)}
       <div class="acts">${cam?`<button class="${zona==="bad"||zona==="warn"?"btnr":"btn2"}" onclick="event.stopPropagation();openLive('${esc(id)}')">🎥 Cabina</button>`:`<span class="cd">Sin cámara</span>`}</div></div>`;
   }).join("") || '<div class="cd" style="grid-column:span 2;padding:6px 4px">Ningún vehículo en movimiento.</div>';
@@ -3314,9 +3314,9 @@ function flyHot(lat,lon){ if(map) map.flyTo([lat,lon],17,{duration:.8}); }
 
 /* ===================== HISTÓRICO (días anteriores) =====================
    Lee de Geotab los eventos de las reglas en el rango elegido y arma el estadístico.
-   "Episodio" = eventos >65 seguidos de la misma placa con menos de 10 min entre uno y otro
-   (UYW801 el 26/11: 18 eventos >65 entre 09:25 y 09:52 = 1 episodio).
-   Excesos >67: velocidad máxima GPS de cada episodio >65 (Geotab no tiene regla de 67).
+   "Episodio" = eventos de la regla de Geotab >65 seguidos de la misma placa con menos de 10 min entre uno y otro
+   (UYW801 el 26/11: 18 eventos >65 entre 09:25 y 09:52 = 1 episodio). Desde el 16-dic-2026 solo cuenta si su
+   velocidad máxima GPS llega a 68 (prealerta); "Excesos ≥70" = episodios cuyo máximo GPS llega a 70.
    Caídas de combustible: misma lógica de la Torre (baja 8+ puntos en <90 min con el carro detenido) sobre el nivel % de Mediciones. */
 const HIST_CATS = [
   {k:"e65",    label:"Exceso >65 km/h",        test:rn=>/carretera\s*>\s*65/i.test(rn)},
@@ -3333,10 +3333,10 @@ const HIST_CATS = [
   {k:"combR",  label:"Regla extracción comb.", test:rn=>/extracci[oó]n combustible|desviaci[oó]n de combustible/i.test(rn)}
 ];
 const HCOLS = [   // columnas del ranking y del detalle por día
-  ["epi","Episodios >65"],["e67","&gt;67"],["e70","&gt;70"],["curva","Curva"],["comb","Caídas comb."],
+  ["epi","Episodios ≥68"],["e67","≥70 GPS"],["e70","&gt;70 regla"],["curva","Curva"],["comb","Caídas comb."],
   ["distra","Distracción"],["fatiga","Fatiga"],["cintu","Sin cinturón"],["bostez","Bostezo"],
   ["acel","Acel. brusca"],["arranq","Arranque brusco"],["colis","Colisión"],["panico","Pánico"]];
-const EPI_GAP_MS = 10*60000, E67 = 67;
+const EPI_GAP_MS = 10*60000, E67 = 70, EPI_MIN = 68;   // E67 se conserva de nombre: ahora es el exceso (≥70)
 const H = {range:"7", cd:null, data:null, key:null, busy:false, prog:"", epiMax:{}, fuel:{}, enr:null};
 const dkey = t => { const d=new Date(t); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 function rangoHist(r){
@@ -3443,15 +3443,17 @@ function aggHist(){
   const add=(dev,t,f)=>{ const k=dkey(t), cd=S.devices[dev].cd;
     f(D[k]||(D[k]=nuevo())); f(P[dev]||(P[dev]=Object.assign(nuevo(),{dev}))); f(C[cd]||(C[cd]=Object.assign(nuevo(),{cd}))); };
   E.forEach(e=>{ if(e.cat==="e65") add(e.dev,e.t,o=>{ o.e65++; o.seg+=e.dur; o.placas.add(e.dev); o.dias.add(dkey(e.t)); }); else add(e.dev,e.t,o=>o[e.cat]++); });
-  let pend67=0;
+  let pend67=0; const placasEpi=new Set();
   epis.filter(ep=>histInCd(ep.dev)).forEach(ep=>{ const mx=H.epiMax[ep.key];
-    if(mx===undefined) pend67++;
+    if(mx===undefined){ pend67++; return; }          // aún se está calculando su velocidad máxima
+    if(mx<EPI_MIN) return;                            // no llegó a la prealerta (68)
+    placasEpi.add(ep.dev);
     add(ep.dev, ep.start, o=>{ o.epi++; if(mx>=E67) o.e67++; });
     hora[new Date(ep.start).getHours()]++; });
   const devs=Object.keys(S.devices).filter(histInCd); let pendF=0; const drops=[];
   devs.forEach(id=>{ const f=H.fuel[key+"|"+id]; if(!f){ pendF++; return; } f.forEach(d=>{ drops.push(d); add(id, d.t1, o=>o.comb++); }); });
   const tot=nuevo(); days.forEach(k=>Object.keys(tot).forEach(c=>{ if(typeof tot[c]==="number") tot[c]+=D[k][c]||0; }));
-  tot.placas=new Set(E.filter(e=>e.cat==="e65").map(e=>e.dev)).size; tot.flota=devs.length;
+  tot.placas=placasEpi.size; tot.flota=devs.length;
   const score=p=>p.e70*5+p.e67*3+p.epi+p.colis*5+p.comb*4+p.fatiga*2+p.distra+p.cintu+p.bostez+p.acel+p.arranq+p.panico*3+p.curva;
   return {days, D, P:Object.values(P).map(p=>(p.score=score(p),p)).sort((x,y)=>y.score-x.score), C:Object.values(C).sort((x,y)=>y.epi-x.epi), hora, tot, pend67, pendF, drops};
 }
@@ -3471,7 +3473,7 @@ const fdia = k => { const [y,m,d]=k.split("-").map(Number), dt=new Date(y,m-1,d)
 const fseg = s => s<60?`${Math.round(s)} s`:`${Math.floor(s/60)} min ${String(Math.round(s%60)).padStart(2,"0")} s`;
 function gestionLocal(){ try{ return JSON.parse(localStorage.getItem("tc_gestion")||"{}"); }catch(e){ return {}; } }
 function guardarGestion(){
-  // Resumen del día de la Torre (fallas ≥67, llamadas y tiempo de respuesta) guardado en este equipo
+  // Resumen del día de la Torre (excesos ≥70 —≥67 antes del 16-dic-2026—, llamadas y tiempo de respuesta) guardado en este equipo
   const t0=today0(), L=S.log.filter(e=>e.src==="mon" && new Date(e.t).getTime()>=t0);
   const F=L.filter(e=>e.kind==="bad"), resp=F.filter(e=>e.ackT).map(e=>(new Date(e.ackT)-new Date(e.t))/60000);
   const g=gestionLocal(); g[dkey(Date.now())]={fallas:F.length, llamadas:F.filter(e=>e.ackd).length, avisos:L.filter(e=>e.kind==="warn").length,
@@ -3503,10 +3505,10 @@ function pintarHist(){
     <div class="grid2" style="grid-template-columns:1.25fr 1fr">
       <div>
         ${grupo("🚀 Velocidad",
-          tile("Episodios &gt;65", T.epi, `${epd} por día${tend}`, "#f2a900","epi")+
-          tile("Excesos &gt;67 (GPS)", A.pend67&&!T.e67?"…":T.e67, A.pend67?`calculando ${A.pend67} episodios`:`${T.epi?Math.round(T.e67/T.epi*100):0}% de los episodios`, "#ff6b3d","e67")+
-          tile("Excesos &gt;70 (regla)", T.e70, "", "#e2363b","e70")+
-          tile("Placas con exceso", T.placas, `de ${T.flota}`,"","placas")+
+          tile("Episodios ≥68", A.pend67&&!T.epi?"…":T.epi, A.pend67?`calculando ${A.pend67} episodios`:`${epd} por día${tend}`, "#f2a900","epi")+
+          tile("Excesos ≥70 (GPS)", A.pend67&&!T.e67?"…":T.e67, A.pend67?`calculando ${A.pend67} episodios`:`${T.epi?Math.round(T.e67/T.epi*100):0}% de los episodios`, "#ff6b3d","e67")+
+          tile("Excesos &gt;70 (regla Geotab)", T.e70, "", "#e2363b","e70")+
+          tile("Placas con episodio ≥68", T.placas, `de ${T.flota}`,"","placas")+
           tile("Curva", T.curva, "", "#ff8a1f","curva"))}
         ${grupo("🧍 Conductor (cámara)",
           tile("Distracción", T.distra, "celular, comer, fumar","#5ab4ff","distra")+tile("Fatiga", T.fatiga, "fatiga, frotarse ojos","#b48cff","fatiga")+tile("Sin cinturón", T.cintu,"","#5ab4ff","cintu")+tile("Bostezando", T.bostez,"","#b48cff","bostez"))}
@@ -3521,15 +3523,15 @@ function pintarHist(){
     </div>
     ${H.sel?detalleHist(A):'<div class="cd" style="margin:-2px 0 8px">👆 Toca un indicador, una barra del día, una placa del ranking o un CD para ver el detalle.</div>'}
     <div class="grid2">
-      <div class="card"><h3>Episodios de exceso &gt;65 por día</h3>
-        ${barras(A.days.map(k=>A.D[k].epi), A.days.map(fdia), "#f2a900", 160, i=>"selHist('"+(H.sel&&!H.sel.dev&&H.sel.cat!=="all"?H.sel.cat:"epi")+"','"+A.days[i]+"')", i=>{ const k=A.days[i], d=A.D[k]; return `${fdia(k)}: ${d.epi} episodios >65 · ${d.e67} >67 · ${d.e70} >70 · ${d.placas.size} placas · conductor ${d.distra+d.fatiga+d.cintu+d.bostez} · caídas comb. ${d.comb}`; })}
+      <div class="card"><h3>Episodios ≥68 por día</h3>
+        ${barras(A.days.map(k=>A.D[k].epi), A.days.map(fdia), "#f2a900", 160, i=>"selHist('"+(H.sel&&!H.sel.dev&&H.sel.cat!=="all"?H.sel.cat:"epi")+"','"+A.days[i]+"')", i=>{ const k=A.days[i], d=A.D[k]; return `${fdia(k)}: ${d.epi} episodios ≥68 · ${d.e67} ≥70 · ${d.e70} >70 · ${d.placas.size} placas · conductor ${d.distra+d.fatiga+d.cintu+d.bostez} · caídas comb. ${d.comb}`; })}
         <div class="cd">Pasa el mouse sobre una barra para ver el detalle del día.</div></div>
       <div class="card"><h3>¿A qué hora empiezan los excesos?</h3>
         ${barras(A.hora, A.hora.map((_,h)=>String(h)), "#5ab4ff", 160, null, h=>`${h}:00–${h}:59 · ${A.hora[h]} episodios`)}
-        <div class="cd">Hora de inicio de cada episodio &gt;65.</div></div>
+        <div class="cd">Hora de inicio de cada episodio ≥68.</div></div>
     </div>
-    <div class="card"><h3>Ranking de placas · ${A.P.length} <span class="cd" style="font-family:Barlow,Roboto,"Segoe UI",sans-serif;font-size:11px">ordenado por gravedad (colisión, &gt;70 y caídas de combustible pesan más)</span></h3><div class="tw"><table>
-      <tr><th>Placa</th><th>CD</th>${HCOLS.map(([,l])=>`<th>${l}</th>`).join("")}<th>Tiempo &gt;65</th><th>Días con exceso</th></tr>
+    <div class="card"><h3>Ranking de placas · ${A.P.length} <span class="cd" style="font-family:Barlow,Roboto,"Segoe UI",sans-serif;font-size:11px">ordenado por gravedad (colisión, ≥70 y caídas de combustible pesan más)</span></h3><div class="tw"><table>
+      <tr><th>Placa</th><th>CD</th>${HCOLS.map(([,l])=>`<th>${l}</th>`).join("")}<th>Tiempo en regla &gt;65 (Geotab)</th><th>Días con exceso</th></tr>
       ${A.P.map(p=>`<tr class="hr ${H.sel&&H.sel.dev===p.dev?"on":""}" onclick="selHist('all',null,'${esc(p.dev)}')"><td><b>${esc(S.devices[p.dev].name)}</b></td><td>${esc(S.devices[p.dev].cd)}</td>${HCOLS.map(([k])=>{ const v=p[k]; const col={e67:"#ff6b3d",e70:"#e2363b",colis:"#e2363b",comb:"#ff6b3d",panico:"#ff2d55"}[k]; return `<td style="${v&&col?`color:${col};font-weight:700`:v?"":"color:var(--mut)"}">${v}</td>`; }).join("")}<td>${fseg(p.seg)}</td><td>${p.dias.size} de ${nd}</td></tr>`).join("")||`<tr><td colspan="${HCOLS.length+4}" class="cd">Sin eventos en el rango</td></tr>`}
     </table></div></div>
     <div class="grid2">
@@ -3539,24 +3541,24 @@ function pintarHist(){
       </table></div></div>
       <div>
         <div class="card"><h3>Por CD</h3><table>
-          <tr><th>CD</th><th>Ep. &gt;65</th><th>&gt;67</th><th>&gt;70</th><th>Conductor</th><th>Bruscos</th><th>Colisión</th><th>Comb.</th></tr>
+          <tr><th>CD</th><th>Ep. ≥68</th><th>≥70 GPS</th><th>&gt;70 regla</th><th>Conductor</th><th>Bruscos</th><th>Colisión</th><th>Comb.</th></tr>
           ${A.C.map(c=>`<tr class="hr" onclick="H.cd='${esc(c.cd)}';H.sel=null;pintarHist();enriquecerHist()" title="Ver solo este CD"><td><b>${esc(c.cd)}</b></td><td>${c.epi}</td><td>${c.e67}</td><td>${c.e70}</td><td>${c.distra+c.fatiga+c.cintu+c.bostez}</td><td>${c.acel+c.arranq}</td><td>${c.colis}</td><td>${c.comb}</td></tr>`).join("")||'<tr><td colspan="8" class="cd">Sin datos</td></tr>'}
         </table></div>
         ${A.drops.length?`<div class="card"><h3>⛽ Caídas de combustible sospechosas · ${A.drops.length}</h3><div class="tw" style="max-height:200px"><table>
           <tr><th>Placa</th><th>Día</th><th>Hora</th><th>Nivel</th><th>Lugar</th></tr>
           ${A.drops.sort((x,y)=>y.t1-x.t1).map(d=>`<tr><td><b>${esc(S.devices[d.dev].name)}</b></td><td>${fdia(dkey(d.t1))}</td><td>${hm(d.t0)}–${hm(d.t1)}</td><td style="color:#ff6b3d">${Math.round(d.v0)}% → ${Math.round(d.v1)}% (−${Math.round(d.drop)})</td><td>${d.lat?`<a href="https://www.google.com/maps?q=${d.lat},${d.lon}" target="_blank" rel="noopener" style="color:var(--gold)">${esc(lugarDe(d.dev,d.lat,d.lon))} 📍</a>`:"–"}</td></tr>`).join("")}
         </table></div></div>`:""}
-        <div class="card"><h3>Gestión de la Torre (fallas ≥67 y llamadas)</h3>
-          ${gk.length?`<table><tr><th>Día</th><th>Fallas ≥67</th><th>Llamadas</th><th>Respuesta prom.</th><th>Avisos 65</th></tr>
+        <div class="card"><h3>Gestión de la Torre (excesos de velocidad y llamadas)</h3>
+          ${gk.length?`<table><tr><th>Día</th><th>Excesos</th><th>Llamadas</th><th>Respuesta prom.</th><th>Prealertas</th></tr>
             ${gk.reverse().map(k=>`<tr><td>${fdia(k)}</td><td>${G[k].fallas}</td><td>${G[k].llamadas}</td><td>${G[k].resp!=null?G[k].resp+" min":"–"}</td><td>${G[k].avisos}</td></tr>`).join("")}</table>`
             :'<p class="cd">Se llena desde la v1.5: cada día la Torre guarda en este equipo cuántas fallas hubo, cuántas se llamaron y en cuánto tiempo.</p>'}
         </div>
       </div>
     </div>
-    <div class="cd">Reglas incluidas: ${H.data.rules.map(esc).join(" · ")}.<br>Episodio = eventos &gt;65 seguidos de la misma placa con menos de 10 min entre uno y otro. &gt;67 = velocidad máxima GPS del episodio.</div>`;
+    <div class="cd">Reglas incluidas: ${H.data.rules.map(esc).join(" · ")}.<br>Episodio = eventos de la regla de Geotab &gt;65 seguidos de la misma placa con menos de 10 min entre uno y otro, que cuenta si su velocidad máxima GPS llega a 68. ≥70 GPS = episodios cuyo máximo llega a 70. Hasta el 15-dic-2026 la Torre alertaba en 65/67.</div>`;
 }
 
-const HLBL = {epi:"Episodios de exceso >65", e67:"Excesos >67 km/h (GPS)", e70:"Excesos >70 km/h", placas:"Placas con exceso >65", curva:"Curva",
+const HLBL = {epi:"Episodios ≥68 km/h", e67:"Excesos ≥70 km/h (GPS)", e70:"Excesos >70 km/h (regla Geotab)", placas:"Placas con episodio ≥68", curva:"Curva",
   distra:"Distracción", fatiga:"Fatiga", cintu:"Sin cinturón", bostez:"Bostezando", acel:"Aceleración brusca", arranq:"Arranque brusco",
   colis:"Posible colisión", panico:"Pánico", comb:"Caídas de combustible sospechosas", combR:"Regla extracción de combustible", all:"Todas las alertas"};
 const HKIND = {epi:"speed", e67:"speed", e70:"speed", placas:"speed", curva:"curve", panico:"panic", colis:"crash", comb:"fuel", combR:"fuel"};
@@ -3567,8 +3569,9 @@ function selHist(cat, day, dev){
 }
 function itemsHist(sel){
   const ok=(dev,t)=>histInCd(dev) && (!sel.day || dkey(t)===sel.day) && (!sel.dev || dev===sel.dev);
-  const epis = c => H.data.epis.filter(ep=>ok(ep.dev,ep.start) && (c!=="e67" || H.epiMax[ep.key]>=E67))
-    .map(ep=>({dev:ep.dev, t:ep.start, cat:c, txt:`Exceso >65 · ${ep.n} evento(s) en ${fseg((ep.end-ep.start)/1000)}`, det:H.epiMax[ep.key]!=null?`máx. ${H.epiMax[ep.key]} km/h`:"calculando…", hot:H.epiMax[ep.key]>=E67}));
+  const epis = c => H.data.epis.filter(ep=>{ const mx=H.epiMax[ep.key];
+      return ok(ep.dev,ep.start) && (c==="e67" ? mx>=E67 : (mx===undefined || mx>=EPI_MIN)); })
+    .map(ep=>({dev:ep.dev, t:ep.start, cat:c, txt:`Exceso de velocidad · ${ep.n} evento(s) en ${fseg((ep.end-ep.start)/1000)}`, det:H.epiMax[ep.key]!=null?`máx. ${H.epiMax[ep.key]} km/h`:"calculando…", hot:H.epiMax[ep.key]>=E67}));
   const drops = () => { const L=[]; Object.keys(S.devices).forEach(id=>(H.fuel[H.key+"|"+id]||[]).forEach(d=>{ if(ok(id,d.t1)) L.push({dev:id, t:d.t0, cat:"comb", txt:`Combustible ${Math.round(d.v0)}% → ${Math.round(d.v1)}% detenido`, det:`−${Math.round(d.drop)} pts · hasta ${hm(d.t1)}`, lat:d.lat, lon:d.lon, hot:true}); })); return L; };
   const reglas = c => H.data.evs.filter(e=>e.cat===c && ok(e.dev,e.t)).map(e=>({dev:e.dev, t:e.t, cat:c, txt:e.rule, det:e.dur?fseg(e.dur):"", hot:c==="e70"||c==="colis"||c==="panico"}));
   let L;
@@ -3607,7 +3610,7 @@ async function verHist(i){
 }
 function csvHist(){
   const A=aggHist(), nd=A.days.length;
-  const rows=[["Placa","CD"].concat(HCOLS.map(c=>c[1].replace("&gt;",">"))).concat(["Eventos >65","Segundos sobre 65","Dias con exceso"])]
+  const rows=[["Placa","CD"].concat(HCOLS.map(c=>c[1].replace("&gt;",">"))).concat(["Eventos regla >65 (Geotab)","Segundos en regla >65","Dias con exceso"])]
     .concat(A.P.map(p=>[S.devices[p.dev].name,S.devices[p.dev].cd].concat(HCOLS.map(([k])=>p[k])).concat([p.e65,Math.round(p.seg),p.dias.size+" de "+nd])));
   rows.push([]); rows.push(["Dia"].concat(HCOLS.map(c=>c[1].replace("&gt;",">"))));
   A.days.forEach(k=>{ const d=A.D[k]; rows.push([k].concat(HCOLS.map(([c])=>d[c]))); });
@@ -3681,14 +3684,14 @@ function renderNow(){
   const box=(n,ic,l,sub,k,blink)=>`<div class="nb ${n?"a":"z"} ${n&&blink?"blink":""}" onclick="openKpi('${k}')"><b>${n}</b><span>${ic} ${l}<small>${sub}</small></span></div>`;
   const tot=fall+pan+jor+fue;
   $("nowBar").innerHTML = `<div class="nb ${tot?"a":"ok"}" style="flex:0 0 auto;cursor:default"><b>${tot?"⚠":"✔"}</b><span><b style="font-size:15px;min-width:0">ATENDER AHORA</b><small>${tot?`${tot} pendiente(s)`:"Todo en orden"}</small></span></div>`
-    + box(fall,"🔴","Fallas ≥67 sin llamar","llamar al conductor","falla",true)
+    + box(fall,"🔴","Excesos ≥70 sin llamar","llamar al conductor","falla",true)
     + box(pan,"🚨","Pánicos sin atender","confirmar y atender","panic",true)
     + box(jor,"⏱️","Más de 10 h en ruta","relevar al conductor","jornada")
     + box(fue,"⛽","Caídas de combustible","revisar cámara / Navisaf","fuel");
 }
 
 /* ===================== INDICADORES CLICABLES ===================== */
-const KPI_TITLE = {falla:"🔴 Falla del conductor (≥67 km/h) hoy", ruta:"Placas en ruta", bad:"Exceso ahora", warn:"Pre-alerta ahora", panic:"🚨 Botón de pánico hoy", curve:"Exceso en curva hoy", speed:"Exceso de velocidad hoy (reglas Geotab)", mon:"Alertas del monitor hoy", fuera:"🚚 Salidas del CD hoy", jornada:"⏱️ Jornada en ruta", fuel:"⛽ Combustible", o70:"🔺 Excesos de más de 70 km/h hoy"};
+const KPI_TITLE = {falla:"🔴 Exceso de velocidad (≥70 km/h) hoy", ruta:"Placas en ruta", bad:"Exceso ahora", warn:"Pre-alerta ahora", panic:"🚨 Botón de pánico hoy", curve:"Exceso en curva hoy", speed:"Exceso de velocidad hoy (reglas Geotab)", mon:"Alertas del monitor hoy", fuera:"🚚 Salidas del CD hoy", jornada:"⏱️ Jornada en ruta", fuel:"⛽ Combustible", o70:"🔺 Excesos de más de 70 km/h hoy"};
 const KPI_FEED = {falla:"falla", fuera:"salida", o70:"o70", panic:"panic", curve:"curve", speed:"speed", mon:"mon", bad:"mon", warn:"mon"};
 function kpiRows(k){
   const all = Object.keys(S.devices).filter(inCd);
@@ -3884,7 +3887,7 @@ $("fCd").onclick=e=>{const b=e.target.closest("button"); if(!b) return;
   try{ localStorage.setItem("tc_cdFilter",S.cdFilter); }catch(_){}
   pintarFiltroCD(); S.fitted=false; S.salDirty=true; render(); };
 $("fLog").onclick=e=>{const b=e.target.closest("button"); if(!b) return; S.logFilter=b.dataset.f; [...$("fLog").children].forEach(x=>x.classList.toggle("on",x===b)); render();};
-["thW","thR","thA","thP"].forEach(i=>$(i).addEventListener("change",render));
+["thW","thR","thA"].forEach(i=>$(i).addEventListener("change",render));
 document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
 </script>
 <script>
@@ -4063,8 +4066,8 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
     var mNotif = el('div', 'lm-menu lm-menu-notif');
     var FILAS_SND = [
       ['panico', '🚨 Pánico', 'Sirena hasta atenderlo'],
-      ['falla', '🔴 Falla · 67 km/h', 'Pitido cada 20 s hasta atenderla'],
-      ['aviso', '🟡 Aviso · 65 km/h', 'Un pitido corto']
+      ['falla', '🔴 Exceso · 70 km/h', 'Pitido cada 20 s hasta atenderlo'],
+      ['aviso', '🟡 Prealerta · 68 km/h', 'Un pitido corto']
     ];
     mNotif.innerHTML = '<div class="ln-t">Notificaciones<span>qué alertas suenan</span></div>' +
       FILAS_SND.map(function (f) {
@@ -4128,7 +4131,7 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
   // ------------------------------------------------------------ chips
   var CHIPS = [
     { k: 'panic', l: 'Pánico', v: 'kPanic', mal: 1 },
-    { k: 'falla', l: 'Fallas', v: 'kFalla', mal: 1 },
+    { k: 'falla', l: 'Excesos', v: 'kFalla', mal: 1 },
     { k: 'jornada', l: 'Jornada', v: 'kJorE', mal: 1 },
     { k: 'curve', l: 'Curva', v: 'kCurve', aviso: 1 },
     { k: 'fuera', l: 'En calle', v: 'kFuera' },
@@ -4173,7 +4176,7 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
   var spot, pila, colaSpot = [], spotActual = null, spotT = null;
   var TIPOS = {
     panic: { ic: IC.panico, t: 'Botón de pánico', c: '#e11d48', nivel: 3 },
-    bad: { ic: IC.velocidad, t: 'Falla de velocidad', c: '#e5484d', nivel: 3 },
+    bad: { ic: IC.velocidad, t: 'Exceso de velocidad', c: '#e5484d', nivel: 3 },
     speed: { ic: IC.velocidad, t: 'Exceso de velocidad', c: '#e5484d', nivel: 3 },
     crash: { ic: IC.alerta, t: 'Posible choque', c: '#8b5cf6', nivel: 3 },
     jornada: { ic: IC.reloj, t: 'Jornada', c: '#e8a400', nivel: 2 },
@@ -4181,7 +4184,7 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
     fuel: { ic: IC.combustible, t: 'Caída de combustible', c: '#ea580c', nivel: 2 },
     harsh: { ic: IC.alerta, t: 'Conducción brusca', c: '#3b82f6', nivel: 2 },
     driver: { ic: IC.persona, t: 'Conductor', c: '#3b82f6', nivel: 2 },
-    warn: { ic: IC.velocidad, t: 'Aviso de velocidad', c: '#e8a400', nivel: 1 },
+    warn: { ic: IC.velocidad, t: 'Prealerta de velocidad', c: '#e8a400', nivel: 1 },
     salida: { ic: IC.camion, t: 'Salida del CD', c: '#16a34a', nivel: 1 },
   };
   var vistos = {}, arranque = Date.now(), ultimoUsuario = 0;
