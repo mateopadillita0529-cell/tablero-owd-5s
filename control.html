@@ -156,6 +156,7 @@
         <div style="min-width:0"><b id="tvTxt">Buscando el televisor…</b><small id="tvSub">&nbsp;</small></div>
         <button class="menu" id="btnMenu" aria-label="Más opciones">⋯</button>
       </div>
+      <div id="tvMudo" class="hide aviso"><span>🔇 El sonido del televisor está bloqueado: toca la pantalla del TV una vez.</span></div>
       <div id="tvVieja" class="hide aviso">
         <span>El televisor tiene una versión anterior.</span>
         <button class="btn prim" id="btnAct2">⬆ Actualizar</button>
@@ -432,6 +433,7 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
       led.className = 'led ' + (vivo?'on':'off');
       $('#tvTxt').textContent = vivo ? 'Televisor conectado' : 'Televisor sin señal';
       $('#tvSub').textContent = (tv.vista? 'Mostrando ' + nombres[tv.vista] + ' · ' : '') + 'última señal ' + hace(ms);
+      $('#tvMudo').classList.toggle('hide', !(vivo && tv.aud === false));
       $('#tvVieja').classList.toggle('hide', !(vivo && verPublicada && tv.ver !== verPublicada));
     }else{
       led.className='led off'; $('#tvTxt').textContent='El televisor aún no se ha conectado';

@@ -2480,9 +2480,16 @@ window.SND = {panico:true, falla:true, aviso:true};
 try{ Object.assign(window.SND, JSON.parse(localStorage.getItem("tc_sonidos")||"{}")); }catch(e){}
 function guardarSND(){ try{ localStorage.setItem("tc_sonidos", JSON.stringify(window.SND)); }catch(e){} }
 let actx; function beep(f,dur){
-  try{ actx = actx || new AudioContext(); const o=actx.createOscillator(), g=actx.createGain();
+  // Dentro del centro de control el sonido sale por el televisor (un solo reproductor
+  // que se despierta con cualquier toque en la pantalla).
+  try{ if(window.frameElement && window.parent && typeof window.parent.__sonidoTV === "function"){ window.parent.__sonidoTV(f,dur); return; } }catch(e){}
+  try{ actx = actx || new AudioContext();
+    if(actx.state === "suspended") actx.resume();   // el navegador lo crea en pausa hasta que alguien toque la pantalla
+    const o=actx.createOscillator(), g=actx.createGain();
     o.frequency.value=f; o.connect(g); g.connect(actx.destination); g.gain.value=.15; o.start(); o.stop(actx.currentTime+dur); }catch(e){}
 }
+// Al primer toque se despierta el sonido (regla de los navegadores).
+["pointerdown","touchstart","keydown"].forEach(ev=>document.addEventListener(ev, ()=>{ try{ if(actx && actx.state==="suspended") actx.resume(); }catch(e){} }, {capture:true, passive:true}));
 /* ---- Pánico ---- */
 let sirenT=null, panicQueue=[];
 const PANIC_MERGE_MS = 30*60000;

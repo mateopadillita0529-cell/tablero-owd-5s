@@ -25,6 +25,10 @@
     box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(8px);
     transition:opacity .4s ease, transform .4s ease;user-select:none;-webkit-user-select:none}
   #dock.dim{opacity:var(--dimOp,.28)}
+  /* aviso de sonido bloqueado */
+  #sinSonido{position:fixed;right:18px;bottom:18px;z-index:61;display:none;align-items:center;gap:10px;padding:12px 18px;border-radius:14px;
+    background:rgba(13,20,36,.92);border:1px solid rgba(245,179,1,.6);color:#fff;font:600 18px Barlow,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:pointer}
+  #sinSonido.on{display:flex}
   /* aviso de alerta de la Torre */
   #alertaTV{position:fixed;left:50%;top:18px;transform:translate(-50%,-140%);z-index:60;padding:14px 26px;border-radius:14px;
     background:#c62828;color:#fff;font:700 26px "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;
@@ -102,7 +106,7 @@ const VISTAS = [
   { id:'img',   nombre:'Imágenes',         ico:'🖼️', src:null }   // la llena el control remoto
 ];
 // Control remoto (control.html). Si URL queda vacía, el control está apagado.
-const VERSION_CENTRO = '2026-12-16-v8';   // cambia en cada actualización
+const VERSION_CENTRO = '2026-12-16-v9';   // cambia en cada actualización
 const REMOTO = {
   url:   'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HBmCIny1nRrVS1-hP7_WpxPNr_26EerxE8STflWeyq7w/exec',
   token: '4ItpkbaOpOHDM-INSumqyA3QWJWebhIA',
@@ -114,6 +118,7 @@ const REMOTO = {
 
 <nav id="dock" aria-label="Cambiar tablero"></nav>
 <div id="alertaTV" role="alert"></div>
+<div id="sinSonido">🔇 Toca la pantalla para activar el sonido</div>
 
 <div id="ajustes" role="dialog" aria-label="Ajustes">
   <h3>Ajustes de pantalla</h3>
@@ -313,11 +318,24 @@ const REMOTO = {
 
   // sonido propio del televisor (por si el de la Torre está apagado o bloqueado)
   let actxTV = null;
-  function desbloquearAudio(){ try{ actxTV = actxTV || new (window.AudioContext||window.webkitAudioContext)(); if(actxTV.state==='suspended') actxTV.resume(); }catch(e){} }
-  document.addEventListener('pointerdown', desbloquearAudio, true);
+  function desbloquearAudio(){ try{ actxTV = actxTV || new (window.AudioContext||window.webkitAudioContext)(); if(actxTV.state==='suspended') actxTV.resume().then(revisarAudio, ()=>{}); }catch(e){} revisarAudio(); }
+  ['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev, desbloquearAudio, true));
+  window.__audioListo = ()=> !!(actxTV && actxTV.state === 'running');
+  function revisarAudio(){
+    const quiere = cfgAl().sonido !== false;
+    $('#sinSonido').classList.toggle('on', quiere && !window.__audioListo());
+  }
+  $('#sinSonido').addEventListener('click', desbloquearAudio);
+  // la Torre manda aquí todos sus pitidos y la sirena (respeta "Sonar en el TV" del control)
+  window.__sonidoTV = function(f, dur){
+    if(cfgAl().sonido === false) return;
+    try{ desbloquearAudio(); if(!actxTV || actxTV.state !== 'running') return; tono(f, dur, actxTV.currentTime + .02); }catch(e){}
+  };
+  desbloquearAudio();             // algunos televisores dejan sonar sin tocar; si no, queda el aviso
+  setInterval(revisarAudio, 2000);
   VISTAS.filter(v=>v.src).forEach(v=>$('#f_'+v.id).addEventListener('load', ()=>{ try{ $('#f_'+v.id).contentWindow.addEventListener('pointerdown', desbloquearAudio, true); }catch(e){} }));
   function tono(f, dur, t0){ const o = actxTV.createOscillator(), g = actxTV.createGain(); o.frequency.value = f; o.connect(g); g.connect(actxTV.destination);
-    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.25, t0+.02); g.gain.exponentialRampToValueAtTime(.0001, t0+dur); o.start(t0); o.stop(t0+dur+.05); }
+    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.3, t0+.02); g.gain.exponentialRampToValueAtTime(.0001, t0+dur); o.start(t0); o.stop(t0+dur+.05); }
   function sonar(tipo){
     try{
       desbloquearAudio(); if(!actxTV) return;
@@ -358,9 +376,8 @@ const REMOTO = {
       if(actual !== 'torre'){ volverA = volverA || actual; mostrar('torre', true); }
       aviso(nuevoP ? '🚨 Pánico · Torre de Control' : '⚠️ Alerta de velocidad · Torre de Control');
       // suena el televisor solo si la Torre no pudo sonar por su cuenta
-      // respeta lo elegido en Notificaciones de la Torre (qué alertas suenan)
-      const permitido = nuevoP ? r.snd.panico !== false : r.snd.falla !== false;
-      if(cfg.sonido && permitido) setTimeout(()=>{ const r2 = leerTorre(); if(!(r2 && r2.sonTorre)) sonar(nuevoP ? 'panico' : 'falla'); }, 600);
+      // El sonido lo pone la Torre (por el reproductor del televisor, __sonidoTV),
+      // según sus Notificaciones; "Sonar en el TV" del control lo apaga todo.
     }
     if(hayAlerta){ clearTimeout(tVolver); tVolver = null; }
     else if(volverA && !tVolver){
@@ -377,7 +394,7 @@ const REMOTO = {
     let ultSeq = +store.get('rseq','-1'), ultRec = store.get('rrec',null), fallos = 0;
     async function revisar(){
       try{
-        const u = REMOTO.url + '?a=estado&t=' + encodeURIComponent(REMOTO.token) + '&vista=' + actual + '&ver=' + encodeURIComponent(VERSION_CENTRO) + '&_=' + Date.now();
+        const u = REMOTO.url + '?a=estado&t=' + encodeURIComponent(REMOTO.token) + '&vista=' + actual + '&ver=' + encodeURIComponent(VERSION_CENTRO) + '&aud=' + (window.__audioListo && window.__audioListo() ? 1 : 0) + '&_=' + Date.now();
         const r = await fetch(u, {cache:'no-store'});
         const j = await r.json();
         if(!j.ok) throw new Error(j.error||'error');
