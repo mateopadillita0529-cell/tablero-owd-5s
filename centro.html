@@ -102,7 +102,7 @@ const VISTAS = [
   { id:'img',   nombre:'Imágenes',         ico:'🖼️', src:null }   // la llena el control remoto
 ];
 // Control remoto (control.html). Si URL queda vacía, el control está apagado.
-const VERSION_CENTRO = '2026-12-10-v7';   // cambia en cada actualización
+const VERSION_CENTRO = '2026-12-16-v8';   // cambia en cada actualización
 const REMOTO = {
   url:   'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HBmCIny1nRrVS1-hP7_WpxPNr_26EerxE8STflWeyq7w/exec',
   token: '4ItpkbaOpOHDM-INSumqyA3QWJWebhIA',
@@ -334,7 +334,8 @@ const REMOTO = {
     const f = $('#f_torre');
     let w, d; try{ w = f.contentWindow; d = f.contentDocument; }catch(e){ return null; }
     if(!d || !d.querySelector('#fCd button')) return null;          // sin sesión de MyGeotab
-    let nF = 0, nP = 0, sonTorre = false;
+    let nF = 0, nP = 0, sonTorre = false, snd = {};
+    try{ snd = w.SND || {}; }catch(e){}
     try{
       nF = w.eval('fallaQ.filter(x=>!x.ackd).length');
       nP = w.eval('panicQueue.filter(x=>!x.ackd).length');
@@ -344,7 +345,7 @@ const REMOTO = {
       const vis = id => { const el = d.getElementById(id); return el && getComputedStyle(el).display !== 'none' ? 1 : 0; };
       nF = vis('falla'); nP = vis('panic');
     }
-    return { nF, nP, sonTorre };
+    return { nF, nP, sonTorre, snd };
   }
   setInterval(()=>{
     const r = leerTorre();
@@ -357,7 +358,9 @@ const REMOTO = {
       if(actual !== 'torre'){ volverA = volverA || actual; mostrar('torre', true); }
       aviso(nuevoP ? '🚨 Pánico · Torre de Control' : '⚠️ Alerta de velocidad · Torre de Control');
       // suena el televisor solo si la Torre no pudo sonar por su cuenta
-      if(cfg.sonido) setTimeout(()=>{ const r2 = leerTorre(); if(!(r2 && r2.sonTorre)) sonar(nuevoP ? 'panico' : 'falla'); }, 600);
+      // respeta lo elegido en Notificaciones de la Torre (qué alertas suenan)
+      const permitido = nuevoP ? r.snd.panico !== false : r.snd.falla !== false;
+      if(cfg.sonido && permitido) setTimeout(()=>{ const r2 = leerTorre(); if(!(r2 && r2.sonTorre)) sonar(nuevoP ? 'panico' : 'falla'); }, 600);
     }
     if(hayAlerta){ clearTimeout(tVolver); tVolver = null; }
     else if(volverA && !tVolver){

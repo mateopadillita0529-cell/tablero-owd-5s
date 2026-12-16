@@ -1127,8 +1127,27 @@ input:focus{outline:2px solid #c7d2fe;border-color:#a5b4fc}
 .lm-menu>button{max-width:none!important;width:100%;text-align:left;background:transparent!important;border:0!important;color:var(--txt)!important;padding:9px 12px!important;font-size:13.5px!important;font-weight:600;border-radius:10px}
 .lm-menu>button:hover{background:var(--panel2)!important}
 .lm-capas{position:absolute;right:14px;top:14px;z-index:740;background:#fff;box-shadow:var(--sombra);width:44px;height:44px}
+.lm-notif{position:absolute;right:66px;top:14px;z-index:740;background:#fff;box-shadow:var(--sombra);width:44px;height:44px}
+.lm-notif.mudo{color:#c0392b}
+.lm-notif.mudo svg{opacity:.55}
+.lm-menu-notif{min-width:330px;gap:6px;padding:12px}
+.lm-menu-notif .ln-t{font-weight:700;font-size:15px;color:var(--txt);padding:2px 4px 6px;display:flex;flex-direction:column}
+.lm-menu-notif .ln-t span{font-weight:500;font-size:12px;color:var(--mut)}
+.lm-menu-notif .ln-f{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line)}
+.lm-menu-notif .ln-f>div:first-child{flex:1;display:flex;flex-direction:column;font-size:13.5px;color:var(--txt)}
+.lm-menu-notif .ln-f small{font-size:11.5px;color:var(--mut);font-weight:500}
+.lm-menu-notif .m3d-seg{box-shadow:none!important;background:var(--panel2)!important;border-radius:10px!important;padding:3px}
+.lm-menu-notif .m3d-seg button{border:0!important;border-radius:8px!important;background:transparent!important;padding:7px 10px!important}
+.lm-menu-notif .m3d-seg button.on{background:#fff!important;color:var(--txt)!important;box-shadow:0 1px 3px rgba(16,24,40,.12)!important}
+.lm-menu-notif .ln-gen{display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mut)}
+.lm-menu-notif .ln-gen span{flex:1}
+.lm-menu-notif .ln-b{background:var(--panel2);border:0;border-radius:10px;padding:8px 12px;font-weight:600;color:var(--txt);cursor:pointer}
 .lm-menu-mapa{top:66px;min-width:300px;gap:8px;padding:12px}
 .lm-menu-mapa .m3d-ctl{position:static!important;flex-direction:column!important;gap:8px}
+/* las opciones del mapa nunca quedan sueltas encima del mapa: solo dentro del botón de capas */
+.m3d-ctl{display:none!important}
+.lm-menu-mapa .m3d-ctl{display:flex!important}
+.mapbox>.mapctl{display:none!important}
 .lm-menu-mapa .m3d-seg{box-shadow:none!important;background:var(--panel2)!important;border-radius:10px!important;padding:3px}
 .lm-menu-mapa .m3d-seg button{flex:1;border:0!important;border-radius:8px!important;background:transparent!important}
 .lm-menu-mapa .m3d-seg button.on{background:#fff!important;color:var(--txt)!important;box-shadow:0 1px 3px rgba(16,24,40,.12)!important}
@@ -1551,7 +1570,7 @@ window.CD_VILLAVO_3D.plano = "data:image/webp;base64,UklGRgouBABXRUJQVlA4WAoAAAA
         sol.position.set(-50, 90, 25); scene.add(sol);
         var rel = new THREE.DirectionalLight(0xdfe8ff, 0.35); rel.position.set(40, 30, -40); scene.add(rel);
         raiz = new THREE.Group(); scene.add(raiz);
-        renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: ctx, antialias: true });
+        renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: ctx, antialias: !window.M3D_RAPIDO });
         renderer.autoClear = false;
       },
       render: function (ctx, args) {
@@ -1606,7 +1625,13 @@ window.CD_VILLAVO_3D.plano = "data:image/webp;base64,UklGRgouBABXRUJQVlA4WAoAAAA
           .multiply(new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1)));
         renderer.resetState();
         renderer.render(scene, camera);
-        if (animando) gl.triggerRepaint();
+        if (animando && !window.m3dOculto()) {
+          var moviendo = false;
+          for (var id2 in trucks) { if ((ahora - trucks[id2].t0) < 1100) { moviendo = true; break; } }
+          if (window.M3D_RAPIDO && !moviendo) {
+            if (!c._tPulso) c._tPulso = setTimeout(function () { c._tPulso = null; gl.triggerRepaint(); }, 125);
+          } else gl.triggerRepaint();
+        }
       },
     };
     function armarCamion() {
@@ -1907,7 +1932,8 @@ window.CD_VILLAVO_3D.plano = "data:image/webp;base64,UklGRgouBABXRUJQVlA4WAoAAAA
           'text-letter-spacing': nombre === 'gta' ? 0.12 : 0 },
         paint: { 'text-color': T.texto, 'text-halo-color': T.halo, 'text-halo-width': 1.6 } },
     ];
-    return {
+    if (OPC.rapido) capas = capas.filter(function (c) { return c.source !== 'dem' && c.source !== 'dem-sombra'; });
+    var est = {
       version: 8,
       glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
       sources: {
@@ -1931,6 +1957,8 @@ window.CD_VILLAVO_3D.plano = "data:image/webp;base64,UklGRgouBABXRUJQVlA4WAoAAAA
       light: { anchor: 'map', position: [1.3, 210, 35], intensity: nombre === 'gta' ? 0.25 : 0.4, color: nombre === 'gta' ? '#a9b6ff' : '#ffffff' },
       layers: capas,
     };
+    if (OPC.rapido) delete est.terrain;   // sin relieve 3D: mucho más liviano
+    return est;
   }
 
   // --------------------------------------------------------------- arranque
@@ -1942,6 +1970,12 @@ window.CD_VILLAVO_3D.plano = "data:image/webp;base64,UklGRgouBABXRUJQVlA4WAoAAAA
     if (g0) { for (var k0 in g0) OPC[k0] = g0[k0]; }
     else if (localStorage.getItem('tc_mapa3d_tema')) OPC.tema = localStorage.getItem('tc_mapa3d_tema');
   } catch (e) {}
+  // Modo rápido (televisores y equipos lentos): sin relieve 3D del terreno, sin
+  // suavizado de bordes, resolución 1x y animación de alertas a pocos cuadros.
+  if (typeof OPC.rapido !== 'boolean') OPC.rapido = /Android|TV|SmartTV|CrKey|AFT/i.test(navigator.userAgent);
+  window.M3D_RAPIDO = OPC.rapido;
+  // ¿La Torre está escondida dentro del centro de control? Entonces no se redibuja.
+  window.m3dOculto = function () { try { return !!(window.frameElement && !window.frameElement.classList.contains('on')); } catch (e) { return false; } };
   function guardarOpc() { try { localStorage.setItem(CLAVE_OPC, JSON.stringify(OPC)); } catch (e) {} }
   window.initMap3D = function (asignar) {
     var cont = document.getElementById('map');
@@ -1950,8 +1984,21 @@ window.CD_VILLAVO_3D.plano = "data:image/webp;base64,UklGRgouBABXRUJQVlA4WAoAAAA
     var gl = new ML.Map({
       container: cont, style: construirEstilo(tema), center: [-73.0, 4.6], zoom: 7, pitch: OPC.vista === '2d' ? 0 : 50, bearing: 0,
       maxPitch: 80, attributionControl: { compact: true, customAttribution: 'OpenFreeMap © OpenMapTiles © OpenStreetMap · Relieve AWS Terrain · Esri' },
-      antialias: true,
+      antialias: !OPC.rapido,
+      pixelRatio: OPC.rapido ? 1 : (window.devicePixelRatio || 1),
+      fadeDuration: OPC.rapido ? 0 : 300,
     });
+    // Créditos del mapa: siempre plegados en el botón (i); se despliegan solo al tocarlo.
+    var tocoCreditos = 0;
+    function plegarCreditos() {
+      if (Date.now() - tocoCreditos < 15000) return;
+      Array.prototype.forEach.call(cont.querySelectorAll('.maplibregl-ctrl-attrib'), function (a) {
+        a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open');
+      });
+    }
+    cont.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.maplibregl-ctrl-attrib-button')) tocoCreditos = Date.now(); }, true);
+    gl.on('load', plegarCreditos); gl.on('styledata', function () { setTimeout(plegarCreditos, 50); });
+    setInterval(plegarCreditos, 3000);
     gl.addControl(new ML.NavigationControl({ visualizePitch: true, showCompass: true }), 'top-right');
     var M = new Mapa(gl);
     asignar(M);
@@ -2026,7 +2073,7 @@ window.CD_VILLAVO_3D.plano = "data:image/webp;base64,UklGRgouBABXRUJQVlA4WAoAAAA
         if (mk) { mk.ll = pos; if (mk._mk) mk._mk.setLngLat(camiones.posActual(id) || pos); }
       });
       camiones.ids().forEach(function (id) { if (!visibles[id]) camiones.quitar(id); });
-      gl.triggerRepaint();
+      if (!window.m3dOculto()) gl.triggerRepaint();
     }
     // Cada vez que la app repinta el mapa, se acomodan los camiones.
     try {
@@ -2071,6 +2118,9 @@ window.CD_VILLAVO_3D.plano = "data:image/webp;base64,UklGRgouBABXRUJQVlA4WAoAAAA
         '<button id="m3dCD" title="Ir al CD Villavicencio">CD Villavo</button>' +
         '<button id="m3dTechos" title="Mostrar u ocultar los techos del CD">Techos</button>' +
         '<button id="m3dLayout" title="Abrir el layout 3D interactivo del CD">Layout ▸</button>' +
+      '</div>' +
+      '<div class="m3d-seg" id="m3dRapido" title="Rápido: más liviano para el televisor">' +
+        '<button data-r="1">⚡ Rápido</button><button data-r="0">✨ Completo</button>' +
       '</div>';
     cont.appendChild(panel);
     ['mousedown', 'touchstart', 'wheel', 'dblclick'].forEach(function (ev) {
@@ -2110,6 +2160,13 @@ window.CD_VILLAVO_3D.plano = "data:image/webp;base64,UklGRgouBABXRUJQVlA4WAoAAAA
       bTechos.classList.toggle('on', OPC.techos);
     };
     panel.querySelector('#m3dLayout').onclick = abrirLayout;
+    Array.prototype.forEach.call(panel.querySelectorAll('#m3dRapido button'), function (b) {
+      b.classList.toggle('on', (b.getAttribute('data-r') === '1') === !!OPC.rapido);
+      b.onclick = function () {
+        var r = b.getAttribute('data-r') === '1'; if (r === !!OPC.rapido) return;
+        OPC.rapido = r; guardarOpc(); location.reload();   // se aplica al volver a abrir el mapa
+      };
+    });
 
     // Layout interactivo del CD encima del mapa (el mismo de la carpeta).
     function abrirLayout() {
@@ -2355,7 +2412,7 @@ function alertaVel(id, lvl, max, rt, n, late){
   const tarde = late ? ` · dato recibido tarde, ${Math.round((Date.now()-rt)/60000)} min` : "";
   if(lvl==="warn"){
     addEvent({id:"w_"+id+"_"+rt, kind:"warn", src:"mon", dev:id, t:new Date(rt).toISOString(), txt:`🟡 Aviso · Lectura GPS ${max} km/h (≥${T.w})${tarde}`}, false);
-    if(!late && S.sound) beep(660,.18);
+    if(!late && S.sound && window.SND.aviso) beep(660,.18);
     return;
   }
   const e={id:"f_"+id+"_"+rt, max, n:1, burst:rt, lastRt:rt, kind:"bad", src:"mon", dev:id, t:new Date(rt).toISOString(), txt:`🔴 Falla del conductor · Lectura GPS ${max} km/h (≥${T.r})${tarde}`};
@@ -2364,7 +2421,7 @@ function alertaVel(id, lvl, max, rt, n, late){
   if(!late && !e.ackd){ fallaQ.push(e); renderFalla(); if(S.autoLive && tieneCam(S.devices[id])) openLive(id, true); }
 }
 let fallaQ=[], fallaT=null;
-function fallaSound(){ if(S.sound){ beep(880,.3); setTimeout(()=>beep(880,.3),380); setTimeout(()=>beep(1100,.45),760); } }
+function fallaSound(){ if(S.sound && window.SND.falla){ beep(880,.3); setTimeout(()=>beep(880,.3),380); setTimeout(()=>beep(1100,.45),760); } }
 function renderFalla(){
   fallaQ = fallaQ.filter(x=>!x.ackd);
   const b=$("falla");
@@ -2418,6 +2475,10 @@ function addEvent(e, live){
   // SONIDO: solo la regla de exceso que se cobra (y el pánico, arriba). Las demás alertas son solo visuales.
   // La regla de Geotab ">65" ya no suena: llega con minutos de retraso y el aviso en vivo de 65 km/h de la Torre la reemplaza.
 }
+/* Qué alertas suenan (botón de notificaciones). Se recuerda en este equipo. */
+window.SND = {panico:true, falla:true, aviso:true};
+try{ Object.assign(window.SND, JSON.parse(localStorage.getItem("tc_sonidos")||"{}")); }catch(e){}
+function guardarSND(){ try{ localStorage.setItem("tc_sonidos", JSON.stringify(window.SND)); }catch(e){} }
 let actx; function beep(f,dur){
   try{ actx = actx || new AudioContext(); const o=actx.createOscillator(), g=actx.createGain();
     o.frequency.value=f; o.connect(g); g.connect(actx.destination); g.gain.value=.15; o.start(); o.stop(actx.currentTime+dur); }catch(e){}
@@ -2426,7 +2487,7 @@ let actx; function beep(f,dur){
 let sirenT=null, panicQueue=[];
 const PANIC_MERGE_MS = 30*60000;
 function saveAcked(){ try{ localStorage.setItem("tc_acked", JSON.stringify([...S.acked].slice(-2000))); }catch(e){} }
-function sirenOn(){ if(!sirenT) sirenT = setInterval(()=>{ if(S.sound){ beep(1000,.25); setTimeout(()=>beep(750,.25),280);} }, 1100); }
+function sirenOn(){ if(!sirenT) sirenT = setInterval(()=>{ if(S.sound && window.SND.panico){ beep(1000,.25); setTimeout(()=>beep(750,.25),280);} }, 1100); }
 function sirenOff(){ clearInterval(sirenT); sirenT=null; }
 function showPanic(g, nuevo){
   if(!panicQueue.includes(g)) panicQueue.push(g);
@@ -3989,11 +4050,54 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
     main.appendChild(bCapas); main.appendChild(mMapa);
     bCapas.onclick = function (e) { e.stopPropagation(); mMapa.classList.toggle('abierto'); };
     document.addEventListener('click', function (e) { if (!mMapa.contains(e.target) && e.target !== bCapas) mMapa.classList.remove('abierto'); });
+    // Notificaciones: qué alertas suenan.
+    var bNotif = el('button', 'lm-icono lm-notif', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>');
+    bNotif.title = 'Notificaciones: qué alertas suenan';
+    var mNotif = el('div', 'lm-menu lm-menu-notif');
+    var FILAS_SND = [
+      ['panico', '🚨 Pánico', 'Sirena hasta atenderlo'],
+      ['falla', '🔴 Falla · 67 km/h', 'Pitido cada 20 s hasta atenderla'],
+      ['aviso', '🟡 Aviso · 65 km/h', 'Un pitido corto']
+    ];
+    mNotif.innerHTML = '<div class="ln-t">Notificaciones<span>qué alertas suenan</span></div>' +
+      FILAS_SND.map(function (f) {
+        return '<div class="ln-f"><div><b>' + f[1] + '</b><small>' + f[2] + '</small></div>' +
+          '<div class="m3d-seg"><button data-s="' + f[0] + '" data-v="1">Suena</button><button data-s="' + f[0] + '" data-v="0">Silencio</button></div></div>';
+      }).join('') +
+      '<div class="ln-gen" id="lnGen"></div>';
+    main.appendChild(bNotif); main.appendChild(mNotif);
+    function pintarNotif() {
+      var snd = window.SND || {};
+      Array.prototype.forEach.call(mNotif.querySelectorAll('[data-s]'), function (b) {
+        b.classList.toggle('on', (b.getAttribute('data-v') === '1') === (snd[b.getAttribute('data-s')] !== false));
+      });
+      var gen = (typeof S !== 'undefined') ? !!S.sound : true;
+      var todos = snd.panico === false && snd.falla === false && snd.aviso === false;
+      bNotif.classList.toggle('mudo', !gen || todos);
+      mNotif.querySelector('#lnGen').innerHTML = gen
+        ? '<button class="ln-b" id="lnProbar">▶ Probar sonido</button>'
+        : '<span>El sonido general está apagado.</span><button class="ln-b" id="lnPrender">🔔 Prender</button>';
+      var bp = mNotif.querySelector('#lnProbar'); if (bp) bp.onclick = function (e) { e.stopPropagation(); try { beep(880, .25); setTimeout(function () { beep(1100, .3); }, 320); } catch (er) {} };
+      var bo = mNotif.querySelector('#lnPrender'); if (bo) bo.onclick = function (e) { e.stopPropagation(); var bs = document.getElementById('bSound'); if (bs) bs.click(); pintarNotif(); };
+    }
+    mNotif.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-s]'); if (!b) return;
+      e.stopPropagation();
+      window.SND[b.getAttribute('data-s')] = b.getAttribute('data-v') === '1';
+      try { guardarSND(); } catch (er) {}
+      // si se silencia lo que está sonando, se calla de una vez
+      try { if (!window.SND.panico) sirenOff(); else if (panicQueue.length && !S.panicMin) sirenOn(); } catch (er) {}
+      pintarNotif();
+    });
+    bNotif.onclick = function (e) { e.stopPropagation(); mMapa.classList.remove('abierto'); pintarNotif(); mNotif.classList.toggle('abierto'); };
+    bCapas.addEventListener('click', function () { mNotif.classList.remove('abierto'); });
+    document.addEventListener('click', function (e) { if (!mNotif.contains(e.target) && !bNotif.contains(e.target)) mNotif.classList.remove('abierto'); });
+    pintarNotif(); setInterval(pintarNotif, 3000);
     var intentos = 0, tMapa = setInterval(function () {
       var c3 = document.querySelector('.m3d-ctl'), mc = bMapa.querySelector('.mapctl');
       if (c3 && c3.parentNode !== mMapa) mMapa.appendChild(c3);
       if (mc && mc.parentNode !== mMapa) mMapa.appendChild(mc);
-      if ((c3 && mc) || ++intentos > 40) clearInterval(tMapa);
+      if ((c3 && mc) || ++intentos > 2400) clearInterval(tMapa);   // sigue intentando aunque el mapa tarde en cargar
     }, 250);
 
     limpiarNodo(document.body);
