@@ -1182,6 +1182,30 @@ input:focus{outline:2px solid #c7d2fe;border-color:#a5b4fc}
 .pc-ev .acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 .pc-ev .acts button{border-radius:8px;padding:4px 9px;font-size:12px}
 .pc-ev .ok{background:#2fb36d!important;color:#fff!important}
+.pc-tabs{display:flex;gap:6px;padding:0 14px 10px}
+.pc-tabs button{flex:1;border-radius:10px;padding:8px 4px;font-size:12.5px;white-space:nowrap;font-weight:700;background:var(--panel2);color:var(--mut)}
+.pc-tabs button.on{background:var(--txt);color:#fff}
+.pc-tabs button b{color:inherit;opacity:.75;font-weight:700}
+.pb-res{padding:0 14px 8px;color:var(--mut);font-size:12.5px}
+.pb-res b{color:var(--txt);font-size:15px}
+.pb-bar{display:flex;gap:6px;padding:0 14px 8px}
+.pb-bar input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13px}
+.pb-bar button{border-radius:10px;font-size:12px;padding:6px 10px}
+.pb-chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 14px 10px}
+.pb-chips span{border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:12px;cursor:pointer;color:var(--mut)}
+.pb-chips span b{color:var(--txt)}
+.pb-chips span.on{background:var(--txt);color:#fff;border-color:var(--txt)}.pb-chips span.on b{color:#fff}
+.pb-pl{border-bottom:1px solid var(--line);padding:9px 6px 9px 10px;cursor:pointer;border-left:4px solid #e8a400}
+.pb-pl .r1{display:flex;align-items:center;gap:8px}
+.pb-pl .r1 .pl{font-weight:800;color:#a16207;font-size:15px}
+.pb-pl .r1 .sp{flex:1}
+.pb-pl .r1 .tot{font-size:20px;font-weight:800;color:var(--txt);min-width:34px;text-align:right}
+.pb-pl .r2{color:var(--mut);font-size:12px;margin-top:2px}
+.pb-pl.ab{background:#fffbeb}
+.pb-det{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px;cursor:default}
+.pb-det .ln{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12.5px;border-bottom:1px solid #f1f3f6}
+.pb-det .ln .sp{flex:1}
+.pb-det .ln button{border-radius:7px;padding:2px 8px;font-size:11.5px}
 .pc-vacio{color:var(--okc);border:1px dashed #bbf7d0;background:#f0fdf4;border-radius:12px;padding:14px;text-align:center;margin-top:4px}
 .q .acts button,.ev .acts button{border-radius:8px}
 
@@ -3700,9 +3724,9 @@ function sevClass(e){
 }
 function feedPred(e, f){
   switch(f){
-    case "all":  return e.kind!=="salida" && e.kind!=="driver" && e.kind!=="harsh";   // salidas → "Operación"; conductor → panel derecho
+    case "all":  return e.kind!=="salida" && e.kind!=="driver" && e.kind!=="harsh" && e.kind!=="curve";   // salidas → "Operación"; conductor, brusca y curvas → panel derecho
     case "pend": return esPendiente(e);
-    case "vel":  return e.kind==="bad"||e.kind==="warn"||e.kind==="speed"||e.kind==="curve"||e.o70;
+    case "vel":  return e.kind==="bad"||e.kind==="warn"||e.kind==="speed"||e.o70;   // curvas → panel derecho (pestaña Curvas)
     case "cond": return e.kind==="driver"||e.kind==="harsh"||e.kind==="crash";
     case "oper": return e.kind==="salida"||e.kind==="jornada"||e.kind==="fuel";
     case "mon":  return e.src==="mon";
@@ -4247,6 +4271,7 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
     salida: { ic: IC.camion, t: 'Salida del CD', c: '#16a34a', nivel: 1 },
   };
   var vistos = {}, arranque = Date.now(), ultimoUsuario = 0;
+  var NOTIFICAN = { panic: 1, bad: 1, warn: 1, driver: 1, crash: 1 };
   ['mousedown', 'wheel', 'touchstart'].forEach(function (ev) {
     document.addEventListener(ev, function (e) { if (e.target.closest && e.target.closest('#map')) ultimoUsuario = Date.now(); }, true);
   });
@@ -4264,10 +4289,13 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
   function revisar(e) {
     if (!e || !e.id || vistos[e.id]) return;
     vistos[e.id] = 1;
+    // 17-dic-2026: solo avisan pánico, exceso 70, prealerta 68, alertas de conductor y colisión.
+    // Conducción brusca, curvas, jornada, combustible y salidas quedan en sus listas, sin tarjeta.
+    if (!NOTIFICAN[e.kind]) return;
     if (Date.now() - arranque < 12000) return;            // lo que ya venía al abrir no se anima
     var et = new Date(e.t).getTime();
     // solo lo reciente; las de cámara/conductor llegan con varios minutos de retraso
-    var ventana = (e.kind === 'driver' || e.kind === 'harsh' || e.kind === 'crash') ? 30 * 60000 : 5 * 60000;
+    var ventana = (e.kind === 'driver' || e.kind === 'crash') ? 30 * 60000 : 5 * 60000;
     if (!(Date.now() - et < ventana)) return;
     if (e.ackd) return;
     try { if (typeof inCd === 'function' && !inCd(e.dev)) return; } catch (er) {}
@@ -4468,29 +4496,47 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
 </script>
 
 <script>
-/* ===== Panel derecho de alertas de conductor (17-dic-2026) ===== */
+/* ===== Panel derecho de alertas de conductor (17-dic-2026) =====
+   Pestaña "Conductor": cinturón, fatiga, celular y otras, con Enterado (estas sí avisan).
+   Pestaña "Conducción brusca": no avisa; recuento por placa y detalle al tocar la placa. */
 (function () {
   var TIPOS_C = [
     { k: 'cint', l: 'Cinturón', re: /cintur|seat ?belt/i },
     { k: 'fat', l: 'Fatiga', re: /bostez|somnol|fatiga|yawn|drows|fatigue|ojos/i },
     { k: 'cel', l: 'Celular', re: /celular|tel[eé]fono|cell ?phone|phone/i },
-    { k: 'bru', l: 'Brusca', kind: 'harsh' },
     { k: 'otr', l: 'Otras' }
   ];
-  function tipoDe(e) {
-    if (e.kind === 'harsh') return 'bru';
-    for (var i = 0; i < 3; i++) if (TIPOS_C[i].re.test(e.txt || '')) return TIPOS_C[i].k;
-    return 'otr';
-  }
-  var FILTROS = [['pend', 'Pendientes'], ['cint', 'Cinturón'], ['fat', 'Fatiga'], ['cel', 'Celular'], ['bru', 'Brusca'], ['otr', 'Otras'], ['all', 'Todas']];
-  var filtro = 'pend', abierto = false, rail, drawer, lista, cnt, badge, nAl, firma = '';
-  try { filtro = localStorage.getItem('tc_cond_filtro') || 'pend'; } catch (e) {}
+  var TIPOS_B = [
+    { k: 'af', l: 'Arranque fallido', re: /arranque fallido/i },
+    { k: 'ab', l: 'Arranque brusco', re: /arranque/i },
+    { k: 'fb', l: 'Frenada brusca', re: /fren|brak/i },
+    { k: 'ac', l: 'Aceleración brusca', re: /aceler|accel/i },
+    { k: 'gb', l: 'Giro brusco', re: /giro|corner/i },
+    { k: 'ob', l: 'Otras' }
+  ];
+  var TIPOS_CU = [
+    { k: 'ec', l: 'Exceso en curva', re: /exceso.*curva|curva.*>\s*30/i },
+    { k: 'ic', l: 'Inicio de curva', re: /inicio de curva|curva.*>\s*20/i },
+    { k: 'oc', l: 'Otras' }
+  ];
+  // Vistas de recuento por placa (no generan aviso)
+  var GRUPOS = {
+    bru: { kind: 'harsh', tipos: TIPOS_B, nombre: 'eventos de conducción brusca', color: '#e8a400', txt: '#a16207', fondo: '#fffbeb' },
+    cur: { kind: 'curve', tipos: TIPOS_CU, nombre: 'excesos en curva', color: '#f97316', txt: '#c2410c', fondo: '#fff7ed' }
+  };
+  function tipoG(g, e) { var T = GRUPOS[g].tipos; for (var i = 0; i < T.length - 1; i++) if (T[i].re.test(e.txt || '')) return T[i].k; return T[T.length - 1].k; }
+  function lblG(g, k) { return (GRUPOS[g].tipos.filter(function (t) { return t.k === k; })[0] || {}).l; }
+  function tipoC(e) { for (var i = 0; i < 3; i++) if (TIPOS_C[i].re.test(e.txt || '')) return TIPOS_C[i].k; return 'otr'; }
+  var FILTROS = [['pend', 'Pendientes'], ['cint', 'Cinturón'], ['fat', 'Fatiga'], ['cel', 'Celular'], ['otr', 'Otras'], ['all', 'Todas']];
+  function ls(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var filtro = ls('tc_cond_filtro', 'pend'); if (filtro === 'bru') filtro = 'pend';
+  var tab = ls('tc_cond_tab', 'cond'), orden = ls('tc_bru_orden', 'n'), subB = { bru: '', cur: '' }, busca = '', abiertas = {};
+  var abierto = false, rail, drawer, cuerpo, badge, nAl, firma = '';
   function q(s) { return document.querySelector(s); }
   function esc2(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function visto(e) { return S.acked.has(e.id); }
-  function deHoy() {
-    return S.log.filter(function (e) { return (e.kind === 'driver' || e.kind === 'harsh') && inCd(e.dev) && t0hoy(e); });
-  }
+  function hoyDe(kind) { return S.log.filter(function (e) { return e.kind === kind && inCd(e.dev) && t0hoy(e); }); }
   function icono() {
     return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0"/><path d="M5 21v-2a4 4 0 0 1 4-4h4"/><path d="M19 15v3"/><path d="M19 21v.01"/></svg>';
   }
@@ -4499,41 +4545,57 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
     rail = document.createElement('nav'); rail.className = 'lm-rail lm-rail-der';
     rail.innerHTML = '<button data-pc="1" title="Alertas de conductor">' + icono() + '<i id="pcBadge"></i></button>';
     drawer = document.createElement('aside'); drawer.className = 'lm-drawer lm-drawer-der cerrado';
-    drawer.innerHTML = '<section class="lm-pan abierto"><div class="hd"><h2>Alertas de conductor</h2><span class="n" id="pcN"></span><span class="sp"></span><button class="x" title="Cerrar">✕</button></div>' +
-      '<div class="pc-cnt" id="pcCnt"></div>' +
-      '<div class="tabs" id="pcF">' + FILTROS.map(function (f) { return '<button class="btn2" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="scroll" id="pcLista"></div></section>';
+    drawer.innerHTML = '<section class="lm-pan abierto"><div class="hd"><h2>Conductor</h2><span class="n" id="pcN"></span><span class="sp"></span><button class="x" title="Cerrar">✕</button></div>' +
+      '<div class="pc-tabs" id="pcTabs"><button data-t="cond">Alertas <b id="pcTc"></b></button><button data-t="bru">Brusca <b id="pcTb"></b></button><button data-t="cur">Curvas <b id="pcTu"></b></button></div>' +
+      '<div id="pcCuerpo" style="display:flex;flex-direction:column;min-height:0;flex:1"></div></section>';
     main.appendChild(rail); main.appendChild(drawer);
-    badge = drawer.ownerDocument.getElementById('pcBadge'); lista = drawer.querySelector('#pcLista'); cnt = drawer.querySelector('#pcCnt'); nAl = drawer.querySelector('#pcN');
+    badge = document.getElementById('pcBadge'); cuerpo = drawer.querySelector('#pcCuerpo'); nAl = drawer.querySelector('#pcN');
     rail.querySelector('button').onclick = function () { panel(!abierto); };
     drawer.querySelector('.x').onclick = function () { panel(false); };
-    drawer.querySelector('#pcF').onclick = function (ev) { var b = ev.target.closest('button'); if (b) ponerFiltro(b.getAttribute('data-f')); };
-    cnt.onclick = function (ev) { var d = ev.target.closest('[data-k]'); if (d) ponerFiltro(filtro === d.getAttribute('data-k') ? 'all' : d.getAttribute('data-k')); };
-    lista.onclick = function (ev) {
-      var b = ev.target.closest('[data-a]'), it = ev.target.closest('[data-id]'); if (!it) return;
-      var id = it.getAttribute('data-id'), e = S.log.find(function (x) { return x.id === id; }); if (!e) return;
-      var a = b ? b.getAttribute('data-a') : 'ver';
+    drawer.querySelector('#pcTabs').onclick = function (ev) { var b = ev.target.closest('button'); if (b) ponerTab(b.getAttribute('data-t')); };
+    cuerpo.addEventListener('click', clicCuerpo);
+    cuerpo.addEventListener('input', function (ev) {
+      if (ev.target.id === 'pbBusca') { busca = ev.target.value.trim().toUpperCase(); pintarLista(true); }
+    });
+    panel(ls('tc_panel_cond', '0') === '1', true);
+    pintar(true); setInterval(function () { pintar(false); }, 2000);
+    return true;
+  }
+  function ponerTab(t) { tab = t; lsSet('tc_cond_tab', t); pintar(true); }
+  function evDe(id) { return S.log.find(function (x) { return x.id === id; }); }
+  function clicCuerpo(ev) {
+    var t = ev.target;
+    var f = t.closest('[data-f]'); if (f && f.closest('#pcF')) { filtro = f.getAttribute('data-f'); lsSet('tc_cond_filtro', filtro); return pintar(true); }
+    var k = t.closest('[data-k]'); if (k) { var kk = k.getAttribute('data-k'); filtro = filtro === kk ? 'all' : kk; lsSet('tc_cond_filtro', filtro); return pintar(true); }
+    var sb = t.closest('[data-sb]'); if (sb) { var v = sb.getAttribute('data-sb'); subB[tab] = subB[tab] === v ? '' : v; return pintar(true); }
+    var o = t.closest('[data-orden]'); if (o) { orden = orden === 'n' ? 't' : 'n'; lsSet('tc_bru_orden', orden); return pintar(true); }
+    if (t.closest('[data-todas]')) { ev.stopPropagation(); return enterarTodas(); }
+    var b = t.closest('[data-a]');
+    var it = t.closest('[data-id]');
+    if (b && it) {
       ev.stopPropagation();
+      var id = it.getAttribute('data-id'), e = evDe(id), a = b.getAttribute('data-a'); if (!e && a !== 'placa') return;
       if (a === 'ver') focusEv(id);
       else if (a === 'clip') openClip(id);
       else if (a === 'vivo') openLive(e.dev);
       else if (a === 'ok') enterado(id);
-    };
-    var g = null; try { g = localStorage.getItem('tc_panel_cond'); } catch (e) {}
-    panel(g === '1', true);
-    pintar(true); setInterval(pintar, 1500);
-    return true;
+      else if (a === 'placa') focusDev(id);
+      return;
+    }
+    if (t.closest('.pb-det')) return;
+    var pl = t.closest('[data-pl]');
+    if (pl) { var d = tab + ':' + pl.getAttribute('data-pl'); if (abiertas[d]) delete abiertas[d]; else abiertas[d] = 1; return pintar(true); }
+    if (it && tab === 'cond') focusEv(it.getAttribute('data-id'));
   }
-  function ponerFiltro(f) { filtro = f; try { localStorage.setItem('tc_cond_filtro', f); } catch (e) {} pintar(true); }
   function enterado(id) {
-    var e = S.log.find(function (x) { return x.id === id; });
+    var e = evDe(id);
     S.acked.add(id); if (e) { e.ackd = true; e.ackT = new Date().toISOString(); }
     try { saveAcked(); } catch (er) {}
     try { toast('✔ Alerta de conductor marcada como vista'); } catch (er) {}
     pintar(true);
   }
   function enterarTodas() {
-    deHoy().filter(function (e) { return !visto(e); }).forEach(function (e) { S.acked.add(e.id); e.ackd = true; e.ackT = new Date().toISOString(); });
+    hoyDe('driver').filter(function (e) { return !visto(e); }).forEach(function (e) { S.acked.add(e.id); e.ackd = true; e.ackT = new Date().toISOString(); });
     try { saveAcked(); } catch (er) {} pintar(true);
   }
   function panel(v, inicial) {
@@ -4542,37 +4604,92 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
     drawer.classList.toggle('cerrado', !abierto);
     rail.querySelector('button').classList.toggle('act', abierto);
     q('.lm-main').classList.toggle('der-abierto', abierto);
-    try { localStorage.setItem('tc_panel_cond', abierto ? '1' : '0'); } catch (e) {}
+    lsSet('tc_panel_cond', abierto ? '1' : '0');
     if (!inicial) pintar(true);
     return abierto;
   }
-  window.panelConductor = function (v) { return panel(typeof v === 'boolean' ? v : undefined); };
-  window.__panelCond = { tipoDe: tipoDe, enterarTodas: enterarTodas, abierto: function () { return abierto; } };
+  window.panelConductor = function (v, t) { if (t === 'cond' || t === 'bru' || t === 'cur') ponerTab(t); return panel(typeof v === 'boolean' ? v : undefined); };
+  window.__panelCond = { tipoC: tipoC, tipoG: tipoG, enterarTodas: enterarTodas, abierto: function () { return abierto; }, tab: ponerTab };
+
   function pintar(forzar) {
     if (!drawer || typeof S === 'undefined') return;
-    var hoy = deHoy(), pend = hoy.filter(function (e) { return !visto(e); });
+    if (!GRUPOS[tab] && tab !== 'cond') tab = 'cond';
+    var cond = hoyDe('driver'), bru = hoyDe('harsh'), cur = hoyDe('curve'), pend = cond.filter(function (e) { return !visto(e); });
     badge.textContent = pend.length ? pend.length : ''; badge.classList.toggle('v', pend.length > 0);
     nAl.textContent = pend.length ? pend.length + ' pendientes' : 'al día';
-    var c = {}; TIPOS_C.forEach(function (t) { c[t.k] = 0; }); hoy.forEach(function (e) { c[tipoDe(e)]++; });
-    var F = hoy.filter(function (e) { return filtro === 'all' ? true : filtro === 'pend' ? !visto(e) : tipoDe(e) === filtro; }).slice(0, 200);
-    var f2 = [filtro, S.cdFilter, abierto, F.map(function (e) { return e.id + (visto(e) ? 1 : 0); }).join(','), JSON.stringify(c), Math.floor(Date.now() / 60000)].join('|');
+    drawer.querySelector('#pcTc').textContent = pend.length ? '(' + pend.length + ')' : '';
+    drawer.querySelector('#pcTb').textContent = bru.length ? '· ' + bru.length : '';
+    drawer.querySelector('#pcTu').textContent = cur.length ? '· ' + cur.length : '';
+    Array.prototype.forEach.call(drawer.querySelectorAll('#pcTabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
+    var f2 = [tab, filtro, subB[tab] || '', busca, orden, S.cdFilter, abierto, Object.keys(abiertas).join(','), cond.length, bru.length, cur.length, pend.length, Math.floor(Date.now() / 60000)].join('|');
     if (!forzar && f2 === firma) return; firma = f2;
-    cnt.innerHTML = TIPOS_C.map(function (t) { return '<div data-k="' + t.k + '" class="' + (c[t.k] ? 'hay ' : '') + (filtro === t.k ? 'on' : '') + '"><b>' + c[t.k] + '</b>' + t.l + '</div>'; }).join('');
-    Array.prototype.forEach.call(drawer.querySelectorAll('#pcF button'), function (b) { b.classList.toggle('on', b.getAttribute('data-f') === filtro); b.innerHTML = FILTROS.filter(function (f) { return f[0] === b.getAttribute('data-f'); })[0][1] + (b.getAttribute('data-f') === 'pend' && pend.length ? ' <b>(' + pend.length + ')</b>' : ''); });
-    var sc = lista.scrollTop;
-    lista.innerHTML = (filtro === 'pend' && pend.length > 1 ? '<div style="text-align:right;margin-bottom:6px"><button class="btn2" data-todas="1" style="border-radius:8px;font-size:12px">✔✔ Marcar todas como vistas (' + pend.length + ')</button></div>' : '') +
+    var sc = (cuerpo.querySelector('.scroll') || {}).scrollTop || 0;
+    if (tab === 'bru') pintarGrupo('bru', bru); else if (tab === 'cur') pintarGrupo('cur', cur); else pintarCond(cond, pend);
+    var s2 = cuerpo.querySelector('.scroll'); if (s2) s2.scrollTop = sc;
+  }
+  function pintarLista(forzar) { firma = ''; pintar(forzar); var i = document.getElementById('pbBusca'); if (i) { i.focus(); var n = i.value.length; try { i.setSelectionRange(n, n); } catch (e) {} } }
+
+  function pintarCond(hoy, pend) {
+    var c = {}; TIPOS_C.forEach(function (t) { c[t.k] = 0; }); hoy.forEach(function (e) { c[tipoC(e)]++; });
+    var F = hoy.filter(function (e) { return filtro === 'all' ? true : filtro === 'pend' ? !visto(e) : tipoC(e) === filtro; }).slice(0, 200);
+    cuerpo.innerHTML =
+      '<div class="pc-cnt" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + TIPOS_C.map(function (t) { return '<div data-k="' + t.k + '" class="' + (c[t.k] ? 'hay ' : '') + (filtro === t.k ? 'on' : '') + '"><b>' + c[t.k] + '</b>' + t.l + '</div>'; }).join('') + '</div>' +
+      '<div class="tabs" id="pcF">' + FILTROS.map(function (f) { return '<button class="btn2' + (f[0] === filtro ? ' on' : '') + '" data-f="' + f[0] + '">' + f[1] + (f[0] === 'pend' && pend.length ? ' <b>(' + pend.length + ')</b>' : '') + '</button>'; }).join('') + '</div>' +
+      '<div class="scroll">' +
+      (filtro === 'pend' && pend.length > 1 ? '<div style="text-align:right;margin-bottom:6px"><button class="btn2" data-todas="1" style="border-radius:8px;font-size:12px">✔✔ Marcar todas como vistas (' + pend.length + ')</button></div>' : '') +
       (F.map(function (e) {
         var d = S.devices[e.dev] || { name: '?' }, cam = tieneCam(d), v = visto(e), nuevo = !v && (Date.now() - new Date(e.t).getTime() < 10 * 60000);
-        var tl = (TIPOS_C.filter(function (t) { return t.k === tipoDe(e); })[0] || {}).l;
-        return '<div class="pc-ev ' + e.kind + (v ? ' visto' : '') + (nuevo ? ' nuevo' : '') + '" data-id="' + esc2(e.id) + '" title="Clic: ver dónde ocurrió">' +
+        var tl = (TIPOS_C.filter(function (t) { return t.k === tipoC(e); })[0] || {}).l;
+        return '<div class="pc-ev driver' + (v ? ' visto' : '') + (nuevo ? ' nuevo' : '') + '" data-id="' + esc2(e.id) + '" title="Clic: ver dónde ocurrió">' +
           '<span class="pl">' + esc2(d.name) + '</span> · ' + esc2(e.txt) + ' <span class="chip">' + esc2(tl) + '</span>' + (v ? ' <span class="chip">✔ visto</span>' : '') +
           '<div class="t">' + hhmm(e.t).slice(0, 5) + ' · ' + hace(e.t) + ' · CD ' + esc2(d.cd || '') + '</div>' +
           '<div class="acts"><button class="btn2" data-a="ver">📍 Ver</button>' +
           (cam ? '<button class="btn2" data-a="clip">▶ Video</button><button class="btn2" data-a="vivo">🎥 En vivo</button>' : '') +
           (v ? '' : '<button class="btn2 ok" data-a="ok">✔ Enterado</button>') + '</div></div>';
-      }).join('') || '<div class="pc-vacio">' + (filtro === 'pend' ? 'Sin alertas de conductor pendientes' : 'Sin alertas de este tipo hoy') + '</div>');
-    lista.scrollTop = sc;
-    var bt = lista.querySelector('[data-todas]'); if (bt) bt.onclick = function (ev) { ev.stopPropagation(); enterarTodas(); };
+      }).join('') || '<div class="pc-vacio">' + (filtro === 'pend' ? 'Sin alertas de conductor pendientes' : 'Sin alertas de este tipo hoy') + '</div>') +
+      '</div>';
+  }
+
+  function pintarGrupo(g, hoy) {
+    var G = GRUPOS[g], sb = subB[g] || '';
+    var placas = {}; hoy.forEach(function (e) { placas[e.dev] = 1; });
+    var cs = {}; G.tipos.forEach(function (t) { cs[t.k] = 0; }); hoy.forEach(function (e) { cs[tipoG(g, e)]++; });
+    var H = sb ? hoy.filter(function (e) { return tipoG(g, e) === sb; }) : hoy;
+    var por = {};
+    H.forEach(function (e) {
+      var p = por[e.dev] || (por[e.dev] = { dev: e.dev, n: 0, ult: 0, t: {}, ev: [] });
+      p.n++; p.ev.push(e); var tt = new Date(e.t).getTime(); if (tt > p.ult) p.ult = tt;
+      var k = tipoG(g, e); p.t[k] = (p.t[k] || 0) + 1;
+    });
+    var L = Object.keys(por).map(function (k) { return por[k]; }).filter(function (p) {
+      if (!busca) return true; var d = S.devices[p.dev] || {}; return String(d.name || '').toUpperCase().indexOf(busca) >= 0;
+    });
+    L.sort(function (a, b) { return orden === 'n' ? (b.n - a.n || b.ult - a.ult) : (b.ult - a.ult); });
+    var inp = document.getElementById('pbBusca'), val = inp ? inp.value : '';
+    cuerpo.innerHTML =
+      '<div class="pb-res"><b>' + hoy.length + '</b> ' + G.nombre + ' hoy en <b>' + Object.keys(placas).length + '</b> placas · no generan aviso, solo se cuentan</div>' +
+      '<div class="pb-chips">' + G.tipos.filter(function (t) { return cs[t.k]; }).map(function (t) { return '<span data-sb="' + t.k + '" class="' + (sb === t.k ? 'on' : '') + '">' + t.l + ' <b>' + cs[t.k] + '</b></span>'; }).join('') + '</div>' +
+      '<div class="pb-bar"><input id="pbBusca" placeholder="Buscar placa" value="' + esc2(val) + '" autocomplete="off"><button class="btn2" data-orden="1">' + (orden === 'n' ? '↓ Más eventos' : '↓ Más reciente') + '</button></div>' +
+      '<div class="scroll">' +
+      (L.slice(0, 150).map(function (p) {
+        var d = S.devices[p.dev] || { name: '?', cd: '' }, ab = !!abiertas[g + ':' + p.dev], cam = false;
+        try { cam = tieneCam(d); } catch (er) {}
+        var des = G.tipos.filter(function (t) { return p.t[t.k]; }).map(function (t) { return t.l + ' ' + p.t[t.k]; }).join(' · ');
+        var det = '';
+        if (ab) {
+          var evs = p.ev.slice().sort(function (a, b) { return new Date(b.t) - new Date(a.t); });
+          det = '<div class="pb-det">' + evs.slice(0, 40).map(function (e) {
+            return '<div class="ln" data-id="' + esc2(e.id) + '"><span>' + hhmm(e.t).slice(0, 5) + '</span><span>' + esc2(lblG(g, tipoG(g, e))) + '</span><span class="sp"></span>' +
+              '<button class="btn2" data-a="ver">📍 Ver</button>' + (cam ? '<button class="btn2" data-a="clip">▶ Video</button>' : '') + '</div>';
+          }).join('') + (evs.length > 40 ? '<div class="ln" style="color:var(--mut)">… y ' + (evs.length - 40) + ' más</div>' : '') +
+            '<div class="ln" data-id="' + esc2(p.dev) + '"><span class="sp"></span><button class="btn2" data-a="placa">🚚 Ver la placa en el mapa</button></div></div>';
+        }
+        return '<div class="pb-pl' + (ab ? ' ab' : '') + '" data-pl="' + esc2(p.dev) + '" style="border-left-color:' + G.color + (ab ? ';background:' + G.fondo : '') + '">' +
+          '<div class="r1"><span class="pl" style="color:' + G.txt + '">' + esc2(d.name) + '</span><span class="chip">CD ' + esc2(d.cd || '') + '</span><span class="sp"></span><span class="tot">' + p.n + '</span></div>' +
+          '<div class="r2">' + esc2(des) + '</div>' +
+          '<div class="r2">Último ' + hhmm(new Date(p.ult)).slice(0, 5) + ' · ' + hace(new Date(p.ult)) + (ab ? '' : ' · toca para ver el detalle') + '</div>' + det + '</div>';
+      }).join('') || '<div class="pc-vacio">' + (busca ? 'Ninguna placa coincide' : 'Sin ' + G.nombre + ' hoy') + '</div>') +
+      '</div>';
   }
   var tries = 0, t = setInterval(function () { if (construir() || ++tries > 600) clearInterval(t); }, 300);
 })();
