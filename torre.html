@@ -1816,9 +1816,27 @@ window.CD_VILLAVO_3D.plano = "data:image/webp;base64,UklGRgouBABXRUJQVlA4WAoAAAA
   Mapa.prototype.invalidateSize = function () { this.gl.resize(); return this; };
   Mapa.prototype.getZoom = function () { return this.gl.getZoom() + DZ; };
   Mapa.prototype.setView = function (c, z) { this.gl.jumpTo({ center: aLngLat(c), zoom: z - DZ }); return this; };
+  // Margen para que el punto quede en la parte del mapa que se ve: a la derecha del listado
+  // (cajón de la izquierda) y a la izquierda del panel de la placa (derecha).
+  window.m3dMargen = function (gl) {
+    var m = { top: 70, bottom: 40, left: 20, right: 20 };
+    try {
+      var cr = gl.getContainer().getBoundingClientRect();
+      var vis = function (el) { if (!el) return null; var cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return null; var r = el.getBoundingClientRect(); return r.width ? r : null; };
+      var dr = document.querySelector('.lm-drawer'), rail = document.querySelector('.lm-rail');
+      var rl = (dr && !dr.classList.contains('cerrado')) ? vis(dr) : vis(rail);
+      if (rl) m.left = Math.max(20, rl.right - cr.left + 24);
+      var det = vis(document.getElementById('detail'));
+      if (det && det.left > cr.left + cr.width / 2) m.right = Math.max(20, cr.right - det.left + 24);
+      var libre = cr.width - m.left - m.right;                     // siempre queda espacio para ver el camión
+      if (libre < 240) { var k = (cr.width - 240) / Math.max(1, m.left + m.right); m.left *= k; m.right *= k; }
+    } catch (e) {}
+    return m;
+  };
   Mapa.prototype.flyTo = function (c, z, o) {
-    this.gl.flyTo({ center: aLngLat(c), zoom: (z !== undefined ? z : this.getZoom()) - DZ,
-      duration: ((o && o.duration) || 1) * 1000, essential: true });
+    var gl = this.gl, zz = (z !== undefined ? z : this.getZoom()) - DZ, dur = ((o && o.duration) || 1) * 1000;
+    // se espera un momento para que el panel de la placa termine de abrir y se mida bien
+    setTimeout(function () { gl.flyTo({ center: aLngLat(c), zoom: zz, duration: dur, essential: true, padding: window.m3dMargen(gl) }); }, 80);
     return this;
   };
   Mapa.prototype.fitBounds = function (pts, o) {
@@ -2228,8 +2246,8 @@ function classify(rn){
   if(/colisi|accidente/i.test(rn)) return "crash";
   if(/curva/i.test(rn)) return "curve";
   if(/velocidad/i.test(rn)) return "speed";
-  if(/distra|tel[eé]fono|fatiga|fum|cintur|bostez|comiendo|bebiendo|frot|distancia/i.test(rn)) return "driver";
-  if(/frenad|aceleraci|giro brusco|arranque brusco/i.test(rn)) return "harsh";
+  if(/distra|tel[eé]fono|celular|fatiga|somnol|fum|cintur|bostez|comiendo|bebiendo|alimentos|frot|distancia|seat ?belt|yawn|smok|cell ?phone|drows|fatigue|tailgat|following distance/i.test(rn)) return "driver";
+  if(/frenad|aceleraci|giro brusco|arranque brusco|arranque|harsh (brak|accel|corner)|hard (brak|accel)/i.test(rn)) return "harsh";
   return null; // otras reglas no se muestran
 }
 
@@ -2353,6 +2371,9 @@ async function pollEvents(){
       if(!rn){ S.unknownRules.add(rid); return; }          // se reintenta cuando se conozca el nombre
       if(SALIDA_RULE.test(rn)){ S.geoSeen.add(ev.id); return; }   // las salidas se calculan con el recorrido GPS (ver buildSalidas)
       const cat = classify(rn); if(!cat){ S.geoSeen.add(ev.id); return; }
+      // Velocidad: solo cuentan la prealerta (68) y el exceso (70) del GPS en vivo de la Torre.
+      // Las reglas de velocidad de Geotab (>65, >70) ya no se muestran (16-dic-2026). El Histórico las sigue leyendo aparte.
+      if(cat==="speed"){ S.geoSeen.add(ev.id); return; }
       S.geoSeen.add(ev.id);
       const recent = Date.now() - new Date(ev.activeFrom).getTime() < (cat==="panic"?PANIC_RECENT_MS:5*60000);
       addEvent({id:"g_"+ev.id, kind:cat, src:"geo", dev:ev.device.id, t:ev.activeFrom, txt:rn, dur:ev.duration}, !firstLoad || recent);
@@ -2411,34 +2432,47 @@ function alertaVel(id, lvl, max, rt, n, late){
   S.lastAlertRec[k]=rt; S.lastAlert[k]=Date.now();
   const tarde = late ? ` · dato recibido tarde, ${Math.round((Date.now()-rt)/60000)} min` : "";
   if(lvl==="warn"){
-    addEvent({id:"w_"+id+"_"+rt, kind:"warn", src:"mon", dev:id, t:new Date(rt).toISOString(), txt:`🟡 Prealerta · Lectura GPS ${max} km/h (≥${T.w})${tarde}`}, false);
-    if(!late && S.sound && window.SND.aviso) beep(660,.18);
+    const w={id:"w_"+id+"_"+rt, kind:"warn", src:"mon", dev:id, t:new Date(rt).toISOString(), txt:`🟡 Prealerta · Lectura GPS ${max} km/h (≥${T.w})${tarde}`};
+    w.ackd = S.acked.has(w.id);
+    addEvent(w, false);
+    if(!late && !w.ackd){
+      fallaQ.push(w); renderFalla();                               // aviso grande (con "Enterado")
+      if(S.sound && window.SND.aviso) beep(660,.18);               // un solo pitido
+      setTimeout(()=>{ if(!w.ackd){ fallaQ = fallaQ.filter(x=>x!==w); renderFalla(); } }, PREALERTA_MS);   // se cierra sola si nadie la marca
+    }
     return;
   }
+  fallaQ = fallaQ.filter(x=>!(x.kind==="warn" && x.dev===id));   // pasó a exceso: la prealerta de esa placa ya no hace falta
   const e={id:"f_"+id+"_"+rt, max, n:1, burst:rt, lastRt:rt, kind:"bad", src:"mon", dev:id, t:new Date(rt).toISOString(), txt:`🔴 Exceso de velocidad · Lectura GPS ${max} km/h (≥${T.r})${tarde}`};
   e.ackd = S.acked.has(e.id);
   addEvent(e, false);
   if(!late && !e.ackd){ fallaQ.push(e); renderFalla(); if(S.autoLive && tieneCam(S.devices[id])) openLive(id, true); }
 }
 let fallaQ=[], fallaT=null;
+const PREALERTA_MS = 3*60000;   // el aviso grande de la prealerta se cierra solo a los 3 min (queda en la lista)
 function fallaSound(){ if(S.sound && window.SND.falla){ beep(880,.3); setTimeout(()=>beep(880,.3),380); setTimeout(()=>beep(1100,.45),760); } }
 function renderFalla(){
   fallaQ = fallaQ.filter(x=>!x.ackd);
   const b=$("falla");
   if(!fallaQ.length || S.fallaMin){ b.style.display="none"; clearInterval(fallaT); fallaT=null; return; }
-  const f=fallaQ[fallaQ.length-1], d=S.devices[f.dev]||{name:"?",cd:""}, mas=fallaQ.length-1, cam=tieneCam(d);
-  b.innerHTML = `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px"><b style="font-size:18px">🔴 EXCESO DE VELOCIDAD</b><span class="placa-grande" style="display:inline-block;background:#ffd400;color:#111;border:3px solid #111;border-radius:8px;padding:2px 14px;font:800 32px/1.1 Barlow,Roboto,'Segoe UI',sans-serif;letter-spacing:.06em">${esc(d.name)}</span></div><span class="cd" style="color:#ffd3c4">${esc(f.txt.replace(/^🔴 (Falla del conductor|Exceso de velocidad) · /,""))} · ${hhmm(f.t).slice(0,5)} · CD ${esc(d.cd)}${mas?` · ${mas} placa(s) más: ${fallaQ.slice(0,-1).map(x=>esc(S.devices[x.dev]?.name)).join(", ")}`:""}</span>
+  // primero los excesos (rojo); las prealertas (ámbar) después
+  const ex=fallaQ.filter(x=>x.kind!=="warn"), f=(ex.length?ex:fallaQ)[(ex.length?ex:fallaQ).length-1], d=S.devices[f.dev]||{name:"?",cd:""}, mas=fallaQ.length-1, cam=tieneCam(d);
+  const pre = f.kind==="warn";
+  b.style.setProperty("--c", pre ? "#e8a400" : "#ea580c");
+  b.innerHTML = `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px"><b style="font-size:18px;${pre?"color:#b7791f":""}">${pre?"🟡 PREALERTA DE VELOCIDAD":"🔴 EXCESO DE VELOCIDAD"}</b><span class="placa-grande" style="display:inline-block;background:#ffd400;color:#111;border:3px solid #111;border-radius:8px;padding:2px 14px;font:800 32px/1.1 Barlow,Roboto,'Segoe UI',sans-serif;letter-spacing:.06em">${esc(d.name)}</span></div><span class="cd" style="color:#ffd3c4">${esc(f.txt.replace(/^(🔴|🟡) (Falla del conductor|Exceso de velocidad|Prealerta) · /,""))} · ${hhmm(f.t).slice(0,5)} · CD ${esc(d.cd)}${mas?` · ${mas} placa(s) más: ${fallaQ.slice(0,-1).map(x=>esc(S.devices[x.dev]?.name)).join(", ")}`:""}</span>
     <div class="acts" style="margin-top:6px"><button class="btn" onclick="focusEv('${esc(f.id)}')">📍 Ver dónde</button>
     ${cam?`<button class="btnr" onclick="openLive('${esc(f.dev)}')">🎥 Cabina en vivo</button>`:""}
-    <button class="btn" style="background:#2fb36d;color:#fff" onclick="ackFalla('${esc(f.id)}')">📞 Llamé al conductor ✔</button>
+    <button class="btn" style="background:#2fb36d;color:#fff" onclick="ackFalla('${esc(f.id)}')">${pre?"✔ Enterado":"📞 Llamé al conductor ✔"}</button>
     ${mas?`<button class="btn" style="background:#2fb36d;color:#fff" onclick="ackFallaTodas()">✔✔ Todas (${fallaQ.length})</button>`:""}
     <button class="btn2" onclick="S.fallaMin=true;renderFalla()">Ocultar</button></div>`;
   b.style.display="block";
-  if(!fallaT){ fallaSound(); fallaT=setInterval(fallaSound, 20000); }
+  // el pitido cada 20 s es solo para el exceso (≥70); la prealerta pita una vez al llegar
+  if(ex.length){ if(!fallaT){ fallaSound(); fallaT=setInterval(fallaSound, 20000); } }
+  else if(fallaT){ clearInterval(fallaT); fallaT=null; }
 }
 function ackFalla(id){
   const e=S.log.find(x=>x.id===id); S.acked.add(id); if(e){ e.ackd=true; e.ackT=new Date().toISOString(); }
-  saveAcked(); renderFalla(); render(); toast("✔ Falla atendida: se registró la llamada al conductor");
+  saveAcked(); renderFalla(); render(); toast(e && e.kind==="warn" ? "✔ Prealerta vista" : "✔ Exceso atendido: se registró la llamada al conductor");
 }
 function ackFallaTodas(){ fallaQ.slice().forEach(f=>{ S.acked.add(f.id); f.ackd=true; f.ackT=new Date().toISOString(); }); saveAcked(); renderFalla(); render(); }
 const OVER70 = 70;
@@ -2447,6 +2481,7 @@ function isOver70(e){
   const m = e.txt.match(/(?:Exceso|Lectura GPS) (\d+) km\/h/); return !!m && +m[1] >= OVER70;
 }
 function addEvent(e, live){
+  if(e.src==="geo" && e.kind==="speed") return;    // reglas de velocidad de Geotab: ya no se muestran (solo 68/70 del GPS)
   e.o70 = isOver70(e);
   // ---- Pánico agrupado por placa:
   //  - mientras la alerta de esa placa esté abierta, cada activación nueva se suma a la misma alerta
@@ -4207,7 +4242,9 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
     vistos[e.id] = 1;
     if (Date.now() - arranque < 12000) return;            // lo que ya venía al abrir no se anima
     var et = new Date(e.t).getTime();
-    if (!(Date.now() - et < 5 * 60000)) return;           // solo lo reciente
+    // solo lo reciente; las de cámara/conductor llegan con varios minutos de retraso
+    var ventana = (e.kind === 'driver' || e.kind === 'harsh' || e.kind === 'crash') ? 30 * 60000 : 5 * 60000;
+    if (!(Date.now() - et < ventana)) return;
     if (e.ackd) return;
     try { if (typeof inCd === 'function' && !inCd(e.dev)) return; } catch (er) {}
     if (e.kind === 'panic') {                             // un pánico repetido no se vuelve a animar en 1 min
@@ -4353,7 +4390,7 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
     if (!forzar && Date.now() - ultimoUsuario < 15000) return;
     if (!forzar && nivel < 2) return;
     map.gl.flyTo({ center: p, zoom: Math.max(14.6, Math.min(map.gl.getZoom() + 2, 15.6)), pitch: 55,
-      bearing: map.gl.getBearing(), duration: 2600, curve: 1.5, essential: true });
+      bearing: map.gl.getBearing(), duration: 2600, curve: 1.5, essential: true, padding: window.m3dMargen(map.gl) });
   }
   function onda(p, color) {
     if (!window.map || !map.gl || !window.maplibregl) return;
