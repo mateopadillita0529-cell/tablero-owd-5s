@@ -1161,6 +1161,28 @@ input:focus{outline:2px solid #c7d2fe;border-color:#a5b4fc}
 .lm-chip:before{content:"";width:7px;height:7px;border-radius:50%;background:#c4c9d4}
 .lm-chip.alerta:before{background:var(--act)}.lm-chip.aviso:before{background:var(--vig)}
 #detail{top:70px}
+
+/* ===== Panel derecho: alertas de conductor (17-dic-2026) ===== */
+.lm-rail.lm-rail-der{left:auto;right:14px;top:70px}
+.lm-drawer.lm-drawer-der{left:auto;right:80px;top:70px;width:360px}
+.lm-drawer.lm-drawer-der.cerrado{transform:translateX(30px)}
+.lm-main.der-abierto #lmPila{display:none}
+.lm-main.der-abierto #detail{right:452px}
+.pc-cnt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0 14px 10px}
+.pc-cnt div{background:var(--panel2);border-radius:10px;padding:6px 2px;text-align:center;font-size:11px;color:var(--mut);cursor:pointer}
+.pc-cnt div b{display:block;font-size:19px;color:var(--txt);font-weight:800;line-height:1.1}
+.pc-cnt div.hay b{color:#1d5fd1}
+.pc-cnt div.on{outline:2px solid var(--txt)}
+.pc-ev{border-left:4px solid #3b82f6;border-bottom:1px solid var(--line);padding:9px 6px 9px 11px;cursor:pointer}
+.pc-ev.harsh{border-left-color:#e8a400}
+.pc-ev.visto{border-left-color:#c4c9d4;opacity:.62}
+.pc-ev.nuevo{background:#eff6ff}
+.pc-ev .pl{font-weight:800;color:#1d5fd1}.pc-ev.harsh .pl{color:#a16207}.pc-ev.visto .pl{color:var(--mut)}
+.pc-ev .t{color:var(--mut);font-size:12px;margin-top:2px}
+.pc-ev .acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.pc-ev .acts button{border-radius:8px;padding:4px 9px;font-size:12px}
+.pc-ev .ok{background:#2fb36d!important;color:#fff!important}
+.pc-vacio{color:var(--okc);border:1px dashed #bbf7d0;background:#f0fdf4;border-radius:12px;padding:14px;text-align:center;margin-top:4px}
 .q .acts button,.ev .acts button{border-radius:8px}
 
 /* el detalle de indicadores vive dentro del cajón */
@@ -1257,7 +1279,7 @@ input:focus{outline:2px solid #c7d2fe;border-color:#a5b4fc}
       <div class="tabs" id="fLog">
         <button data-f="pend" class="btn2">⚠️ Pendientes <b id="fPendN"></b></button>
         <button data-f="vel" class="btn2">🚀 Velocidad</button>
-        <button data-f="cond" class="btn2">🧍 Conductor</button>
+        <button data-f="cond" class="btn2" style="display:none">🧍 Conductor</button>
         <button data-f="oper" class="btn2">🚚 Operación</button>
         <button data-f="all" class="btn2 on">Todas</button>
       </div>
@@ -1823,11 +1845,13 @@ window.CD_VILLAVO_3D.plano = "data:image/webp;base64,UklGRgouBABXRUJQVlA4WAoAAAA
     try {
       var cr = gl.getContainer().getBoundingClientRect();
       var vis = function (el) { if (!el) return null; var cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return null; var r = el.getBoundingClientRect(); return r.width ? r : null; };
-      var dr = document.querySelector('.lm-drawer'), rail = document.querySelector('.lm-rail');
+      var dr = document.querySelector('.lm-drawer:not(.lm-drawer-der)'), rail = document.querySelector('.lm-rail:not(.lm-rail-der)');
       var rl = (dr && !dr.classList.contains('cerrado')) ? vis(dr) : vis(rail);
       if (rl) m.left = Math.max(20, rl.right - cr.left + 24);
       var det = vis(document.getElementById('detail'));
       if (det && det.left > cr.left + cr.width / 2) m.right = Math.max(20, cr.right - det.left + 24);
+      var dd = document.querySelector('.lm-drawer-der'), rd = (dd && !dd.classList.contains('cerrado')) ? vis(dd) : vis(document.querySelector('.lm-rail-der'));
+      if (rd) m.right = Math.max(m.right, cr.right - rd.left + 24);
       var libre = cr.width - m.left - m.right;                     // siempre queda espacio para ver el camión
       if (libre < 240) { var k = (cr.width - 240) / Math.max(1, m.left + m.right); m.left *= k; m.right *= k; }
     } catch (e) {}
@@ -3676,7 +3700,7 @@ function sevClass(e){
 }
 function feedPred(e, f){
   switch(f){
-    case "all":  return e.kind!=="salida";                         // las salidas del CD van en "Operación"
+    case "all":  return e.kind!=="salida" && e.kind!=="driver" && e.kind!=="harsh";   // salidas → "Operación"; conductor → panel derecho
     case "pend": return esPendiente(e);
     case "vel":  return e.kind==="bad"||e.kind==="warn"||e.kind==="speed"||e.kind==="curve"||e.o70;
     case "cond": return e.kind==="driver"||e.kind==="harsh"||e.kind==="crash";
@@ -4441,6 +4465,117 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
   }, 200);
 })();
 
+</script>
+
+<script>
+/* ===== Panel derecho de alertas de conductor (17-dic-2026) ===== */
+(function () {
+  var TIPOS_C = [
+    { k: 'cint', l: 'Cinturón', re: /cintur|seat ?belt/i },
+    { k: 'fat', l: 'Fatiga', re: /bostez|somnol|fatiga|yawn|drows|fatigue|ojos/i },
+    { k: 'cel', l: 'Celular', re: /celular|tel[eé]fono|cell ?phone|phone/i },
+    { k: 'bru', l: 'Brusca', kind: 'harsh' },
+    { k: 'otr', l: 'Otras' }
+  ];
+  function tipoDe(e) {
+    if (e.kind === 'harsh') return 'bru';
+    for (var i = 0; i < 3; i++) if (TIPOS_C[i].re.test(e.txt || '')) return TIPOS_C[i].k;
+    return 'otr';
+  }
+  var FILTROS = [['pend', 'Pendientes'], ['cint', 'Cinturón'], ['fat', 'Fatiga'], ['cel', 'Celular'], ['bru', 'Brusca'], ['otr', 'Otras'], ['all', 'Todas']];
+  var filtro = 'pend', abierto = false, rail, drawer, lista, cnt, badge, nAl, firma = '';
+  try { filtro = localStorage.getItem('tc_cond_filtro') || 'pend'; } catch (e) {}
+  function q(s) { return document.querySelector(s); }
+  function esc2(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function visto(e) { return S.acked.has(e.id); }
+  function deHoy() {
+    return S.log.filter(function (e) { return (e.kind === 'driver' || e.kind === 'harsh') && inCd(e.dev) && t0hoy(e); });
+  }
+  function icono() {
+    return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0"/><path d="M5 21v-2a4 4 0 0 1 4-4h4"/><path d="M19 15v3"/><path d="M19 21v.01"/></svg>';
+  }
+  function construir() {
+    var main = q('.lm-main'); if (!main || !q('.lm-drawer')) return false;
+    rail = document.createElement('nav'); rail.className = 'lm-rail lm-rail-der';
+    rail.innerHTML = '<button data-pc="1" title="Alertas de conductor">' + icono() + '<i id="pcBadge"></i></button>';
+    drawer = document.createElement('aside'); drawer.className = 'lm-drawer lm-drawer-der cerrado';
+    drawer.innerHTML = '<section class="lm-pan abierto"><div class="hd"><h2>Alertas de conductor</h2><span class="n" id="pcN"></span><span class="sp"></span><button class="x" title="Cerrar">✕</button></div>' +
+      '<div class="pc-cnt" id="pcCnt"></div>' +
+      '<div class="tabs" id="pcF">' + FILTROS.map(function (f) { return '<button class="btn2" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="scroll" id="pcLista"></div></section>';
+    main.appendChild(rail); main.appendChild(drawer);
+    badge = drawer.ownerDocument.getElementById('pcBadge'); lista = drawer.querySelector('#pcLista'); cnt = drawer.querySelector('#pcCnt'); nAl = drawer.querySelector('#pcN');
+    rail.querySelector('button').onclick = function () { panel(!abierto); };
+    drawer.querySelector('.x').onclick = function () { panel(false); };
+    drawer.querySelector('#pcF').onclick = function (ev) { var b = ev.target.closest('button'); if (b) ponerFiltro(b.getAttribute('data-f')); };
+    cnt.onclick = function (ev) { var d = ev.target.closest('[data-k]'); if (d) ponerFiltro(filtro === d.getAttribute('data-k') ? 'all' : d.getAttribute('data-k')); };
+    lista.onclick = function (ev) {
+      var b = ev.target.closest('[data-a]'), it = ev.target.closest('[data-id]'); if (!it) return;
+      var id = it.getAttribute('data-id'), e = S.log.find(function (x) { return x.id === id; }); if (!e) return;
+      var a = b ? b.getAttribute('data-a') : 'ver';
+      ev.stopPropagation();
+      if (a === 'ver') focusEv(id);
+      else if (a === 'clip') openClip(id);
+      else if (a === 'vivo') openLive(e.dev);
+      else if (a === 'ok') enterado(id);
+    };
+    var g = null; try { g = localStorage.getItem('tc_panel_cond'); } catch (e) {}
+    panel(g === '1', true);
+    pintar(true); setInterval(pintar, 1500);
+    return true;
+  }
+  function ponerFiltro(f) { filtro = f; try { localStorage.setItem('tc_cond_filtro', f); } catch (e) {} pintar(true); }
+  function enterado(id) {
+    var e = S.log.find(function (x) { return x.id === id; });
+    S.acked.add(id); if (e) { e.ackd = true; e.ackT = new Date().toISOString(); }
+    try { saveAcked(); } catch (er) {}
+    try { toast('✔ Alerta de conductor marcada como vista'); } catch (er) {}
+    pintar(true);
+  }
+  function enterarTodas() {
+    deHoy().filter(function (e) { return !visto(e); }).forEach(function (e) { S.acked.add(e.id); e.ackd = true; e.ackT = new Date().toISOString(); });
+    try { saveAcked(); } catch (er) {} pintar(true);
+  }
+  function panel(v, inicial) {
+    if (!drawer) return abierto;
+    if (typeof v === 'boolean') abierto = v;
+    drawer.classList.toggle('cerrado', !abierto);
+    rail.querySelector('button').classList.toggle('act', abierto);
+    q('.lm-main').classList.toggle('der-abierto', abierto);
+    try { localStorage.setItem('tc_panel_cond', abierto ? '1' : '0'); } catch (e) {}
+    if (!inicial) pintar(true);
+    return abierto;
+  }
+  window.panelConductor = function (v) { return panel(typeof v === 'boolean' ? v : undefined); };
+  window.__panelCond = { tipoDe: tipoDe, enterarTodas: enterarTodas, abierto: function () { return abierto; } };
+  function pintar(forzar) {
+    if (!drawer || typeof S === 'undefined') return;
+    var hoy = deHoy(), pend = hoy.filter(function (e) { return !visto(e); });
+    badge.textContent = pend.length ? pend.length : ''; badge.classList.toggle('v', pend.length > 0);
+    nAl.textContent = pend.length ? pend.length + ' pendientes' : 'al día';
+    var c = {}; TIPOS_C.forEach(function (t) { c[t.k] = 0; }); hoy.forEach(function (e) { c[tipoDe(e)]++; });
+    var F = hoy.filter(function (e) { return filtro === 'all' ? true : filtro === 'pend' ? !visto(e) : tipoDe(e) === filtro; }).slice(0, 200);
+    var f2 = [filtro, S.cdFilter, abierto, F.map(function (e) { return e.id + (visto(e) ? 1 : 0); }).join(','), JSON.stringify(c), Math.floor(Date.now() / 60000)].join('|');
+    if (!forzar && f2 === firma) return; firma = f2;
+    cnt.innerHTML = TIPOS_C.map(function (t) { return '<div data-k="' + t.k + '" class="' + (c[t.k] ? 'hay ' : '') + (filtro === t.k ? 'on' : '') + '"><b>' + c[t.k] + '</b>' + t.l + '</div>'; }).join('');
+    Array.prototype.forEach.call(drawer.querySelectorAll('#pcF button'), function (b) { b.classList.toggle('on', b.getAttribute('data-f') === filtro); b.innerHTML = FILTROS.filter(function (f) { return f[0] === b.getAttribute('data-f'); })[0][1] + (b.getAttribute('data-f') === 'pend' && pend.length ? ' <b>(' + pend.length + ')</b>' : ''); });
+    var sc = lista.scrollTop;
+    lista.innerHTML = (filtro === 'pend' && pend.length > 1 ? '<div style="text-align:right;margin-bottom:6px"><button class="btn2" data-todas="1" style="border-radius:8px;font-size:12px">✔✔ Marcar todas como vistas (' + pend.length + ')</button></div>' : '') +
+      (F.map(function (e) {
+        var d = S.devices[e.dev] || { name: '?' }, cam = tieneCam(d), v = visto(e), nuevo = !v && (Date.now() - new Date(e.t).getTime() < 10 * 60000);
+        var tl = (TIPOS_C.filter(function (t) { return t.k === tipoDe(e); })[0] || {}).l;
+        return '<div class="pc-ev ' + e.kind + (v ? ' visto' : '') + (nuevo ? ' nuevo' : '') + '" data-id="' + esc2(e.id) + '" title="Clic: ver dónde ocurrió">' +
+          '<span class="pl">' + esc2(d.name) + '</span> · ' + esc2(e.txt) + ' <span class="chip">' + esc2(tl) + '</span>' + (v ? ' <span class="chip">✔ visto</span>' : '') +
+          '<div class="t">' + hhmm(e.t).slice(0, 5) + ' · ' + hace(e.t) + ' · CD ' + esc2(d.cd || '') + '</div>' +
+          '<div class="acts"><button class="btn2" data-a="ver">📍 Ver</button>' +
+          (cam ? '<button class="btn2" data-a="clip">▶ Video</button><button class="btn2" data-a="vivo">🎥 En vivo</button>' : '') +
+          (v ? '' : '<button class="btn2 ok" data-a="ok">✔ Enterado</button>') + '</div></div>';
+      }).join('') || '<div class="pc-vacio">' + (filtro === 'pend' ? 'Sin alertas de conductor pendientes' : 'Sin alertas de este tipo hoy') + '</div>');
+    lista.scrollTop = sc;
+    var bt = lista.querySelector('[data-todas]'); if (bt) bt.onclick = function (ev) { ev.stopPropagation(); enterarTodas(); };
+  }
+  var tries = 0, t = setInterval(function () { if (construir() || ++tries > 600) clearInterval(t); }, 300);
+})();
 </script>
 </body>
 </html>

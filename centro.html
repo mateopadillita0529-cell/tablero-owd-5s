@@ -106,7 +106,7 @@ const VISTAS = [
   { id:'img',   nombre:'Imágenes',         ico:'🖼️', src:null }   // la llena el control remoto
 ];
 // Control remoto (control.html). Si URL queda vacía, el control está apagado.
-const VERSION_CENTRO = '2026-12-16-v9';   // cambia en cada actualización
+const VERSION_CENTRO = '2026-12-17-v10';   // cambia en cada actualización
 const REMOTO = {
   url:   'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HBmCIny1nRrVS1-hP7_WpxPNr_26EerxE8STflWeyq7w/exec',
   token: '4ItpkbaOpOHDM-INSumqyA3QWJWebhIA',
@@ -497,12 +497,13 @@ const REMOTO = {
         if(k==='sonido'){ const b = q('#bSound'); if(b && /ON/.test(b.textContent) !== !!p.sonido) clic(b); }
         if(k==='detenidos'){ const b = q('#bOnlyRoute'); if(b && /solo con alerta/i.test(b.textContent) !== (p.detenidos==='alerta')) clic(b); }
         if(k==='encuadrar') clic(q('#bFit'));
+        if(k==='cond'){ try{ const w=$('#f_torre').contentWindow; if(w.panelConductor) w.panelConductor(p.cond==='abierto'); }catch(e){} }
         await esperar(150);
       }
       return true;
     }
 
-    const TODOS = { p5:['sec','tema','mes','g','a','auto','ol','tb'], tc:['cd','alerta','sonido','detenidos'] };
+    const TODOS = { p5:['sec','tema','mes','g','a','auto','ol','tb'], tc:['cd','alerta','sonido','detenidos','cond'] };
     async function aplicar(clave, p, todo){
       if(!p) return;
       const campos = todo ? TODOS[clave].filter(k=>p.hasOwnProperty(k)) : (p.ult||[]);
