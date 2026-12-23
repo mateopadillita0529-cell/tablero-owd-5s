@@ -55,6 +55,16 @@ jobs:
           TABLERO_KEY: ${{ secrets.TABLERO_KEY }}
         run: python sync/copiar_sheet.py
 
+      - name: Listas para cargar acciones (una vez al día)
+        if: always()
+        continue-on-error: true
+        env:
+          TABLERO_KEY: ${{ secrets.TABLERO_KEY }}
+          ARVOLUTION_EMAIL: ${{ secrets.ARVOLUTION_EMAIL }}
+          ARVOLUTION_PASSWORD: ${{ secrets.ARVOLUTION_PASSWORD }}
+          ARVOLUTION_COOKIE: ${{ secrets.ARVOLUTION_COOKIE }}
+        run: python sync/crear_acciones.py --catalogos
+
       - name: Cifrar datos
         if: always()
         env:

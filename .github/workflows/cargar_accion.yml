@@ -1,0 +1,29 @@
+name: Cargar acciones en Arvolution
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cargar-acciones
+  cancel-in-progress: false
+jobs:
+  cargar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install --quiet requests openpyxl pandas cryptography
+      - name: Abrir scripts cifrados
+        env:
+          TABLERO_KEY: ${{ secrets.TABLERO_KEY }}
+        run: python sync/cifrado.py abrir
+      - name: Cargar pendientes
+        env:
+          TABLERO_KEY: ${{ secrets.TABLERO_KEY }}
+          ARVOLUTION_EMAIL: ${{ secrets.ARVOLUTION_EMAIL }}
+          ARVOLUTION_PASSWORD: ${{ secrets.ARVOLUTION_PASSWORD }}
+          ARVOLUTION_COOKIE: ${{ secrets.ARVOLUTION_COOKIE }}
+        run: python sync/crear_acciones.py --cola
