@@ -106,7 +106,7 @@ const VISTAS = [
   { id:'img',   nombre:'Imágenes',         ico:'🖼️', src:null }   // la llena el control remoto
 ];
 // Control remoto (control.html). Si URL queda vacía, el control está apagado.
-const VERSION_CENTRO = '2026-12-28-v11';   // cambia en cada actualización
+const VERSION_CENTRO = '2026-12-28-v12';   // cambia en cada actualización
 const REMOTO = {
   url:   'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HBmCIny1nRrVS1-hP7_WpxPNr_26EerxE8STflWeyq7w/exec',
   token: '4ItpkbaOpOHDM-INSumqyA3QWJWebhIA',
@@ -327,6 +327,7 @@ const REMOTO = {
   }
   $('#sinSonido').addEventListener('click', desbloquearAudio);
   // la Torre manda aquí todos sus pitidos y la sirena (respeta "Sonar en el TV" del control)
+  window.__sonidoTVActivo = ()=> cfgAl().sonido !== false;   // la Torre lo usa para avisar si el control lo apagó
   window.__sonidoTV = function(f, dur, vol){
     if(cfgAl().sonido === false) return;
     try{ desbloquearAudio(); if(!actxTV || actxTV.state !== 'running') return; tono(f, dur, actxTV.currentTime + .02, vol); }catch(e){}

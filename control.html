@@ -237,13 +237,12 @@
         </div>
         <div class="fl" style="margin-top:12px"><span>Panel de conductor</span><div class="seg"><button data-tc="cond" data-v="abierto">🧍 Abierto</button><button data-tc="cond" data-v="cerrado">Cerrado</button></div></div>
         <div class="fl"><span>Detenidos</span><div class="seg"><button data-tc="detenidos" data-v="alerta">Con alerta</button><button data-tc="detenidos" data-v="todos">Todos</button></div></div>
-        <div class="fl"><span>Sonido Torre</span><div class="seg"><button data-tc="sonido" data-v="true">🔔 On</button><button data-tc="sonido" data-v="false">🔕 Off</button></div></div>
+        <div class="fl"><span>Sonido en el TV</span><div class="seg"><button data-snd="true">🔔 On</button><button data-snd="false">🔕 Off</button></div></div>
         <button class="btn" id="btnFit" style="width:100%;margin-top:4px">🗺️ Encuadrar el mapa</button>
       </div>
       <div class="card">
         <div class="lbl">Cuando llega un exceso de velocidad o un pánico</div>
         <div class="fl"><span>Saltar a la Torre</span><div class="seg"><button data-al="salta" data-v="true">On</button><button data-al="salta" data-v="false">Off</button></div></div>
-        <div class="fl"><span>Sonar en el TV</span><div class="seg"><button data-al="sonido" data-v="true">On</button><button data-al="sonido" data-v="false">Off</button></div></div>
         <div class="ayuda">El TV pasa a la Torre, pausa la rotación y vuelve a donde estaba cuando se atiende la alerta.</div>
       </div>
     </div>
@@ -422,6 +421,9 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
     document.querySelectorAll('[data-rv]').forEach(b=>b.classList.toggle('on', rv.includes(b.dataset.rv)));
     const al = Object.assign({salta:true, sonido:true}, estado.alertas||{});
     document.querySelectorAll('[data-al]').forEach(b=>b.classList.toggle('on', String(al[b.dataset.al])===b.dataset.v));
+    // un solo interruptor de sonido: suena solo si la Torre y el televisor lo tienen prendido (28-dic-2026)
+    const sndOn = al.sonido !== false && !(estado.tc && estado.tc.sonido === false);
+    document.querySelectorAll('[data-snd]').forEach(b=>b.classList.toggle('on', String(sndOn)===b.dataset.snd));
     if(!arrastrandoOpac){ const op = typeof estado.opac==='number' ? estado.opac : 30; $('#opac').value = op; $('#opacTxt').textContent = op + '%'; }
     document.querySelectorAll('[data-pos]').forEach(b=>b.classList.toggle('on', b.dataset.pos===(estado.pos||'abajo')));
     const p5 = estado.p5||{}, tc = estado.tc||{};
@@ -511,6 +513,12 @@ const API = 'https://script.google.com/macros/s/AKfycbx1L0KGbzvgmR2uIMQiWhMzi2HB
     const cambio = {[b.dataset.al]: b.dataset.v==='true'};
     estado.alertas = Object.assign({salta:true, sonido:true}, estado.alertas, cambio); pintar();
     mandar({alertas:cambio}, (b.dataset.al==='salta' ? 'Saltar a la Torre: ' : 'Sonar en el TV: ') + b.textContent.trim());
+  }));
+  document.querySelectorAll('[data-snd]').forEach(b=>b.addEventListener('click',()=>{
+    const v = b.dataset.snd === 'true';
+    estado.alertas = Object.assign({salta:true, sonido:true}, estado.alertas, {sonido:v});
+    estado.tc = Object.assign({}, estado.tc, {sonido:v}); pintar();
+    mandar({tc:{sonido:v}, alertas:{sonido:v}}, 'Sonido en el TV: ' + (v ? 'On' : 'Off'));
   }));
   $('#btnFit').addEventListener('click',()=>mandar({vista:'torre', tc:{encuadrar:true}}, 'Encuadrando el mapa'));
 

@@ -4178,9 +4178,12 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
         b.classList.toggle('on', (b.getAttribute('data-v') === '1') === (snd[b.getAttribute('data-s')] !== false));
       });
       var gen = (typeof S !== 'undefined') ? !!S.sound : true;
+      var tvOff = false; try { tvOff = !!(window.frameElement && window.parent.__sonidoTVActivo && !window.parent.__sonidoTVActivo()); } catch (er) {}
       var todos = snd.panico === false && snd.falla === false && snd.aviso === false && snd.conductor === false;
-      bNotif.classList.toggle('mudo', !gen || todos);
-      mNotif.querySelector('#lnGen').innerHTML = gen
+      bNotif.classList.toggle('mudo', !gen || todos || tvOff);
+      mNotif.querySelector('#lnGen').innerHTML = tvOff
+        ? '<span>🔇 El sonido del televisor está apagado desde el control. Préndelo en el control: pestaña Torre → "Sonido en el TV" → On.</span>'
+        : gen
         ? '<button class="ln-b" id="lnProbar">▶ Probar sonido</button> <button class="ln-b" id="lnProbarS">▶ Probar tono suave</button>'
         : '<span>El sonido general está apagado.</span><button class="ln-b" id="lnPrender">🔔 Prender</button>';
       var bp = mNotif.querySelector('#lnProbar'); if (bp) bp.onclick = function (e) { e.stopPropagation(); try { beep(880, .25); setTimeout(function () { beep(1100, .3); }, 320); } catch (er) {} };
