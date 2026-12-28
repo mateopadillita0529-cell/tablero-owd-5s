@@ -2559,17 +2559,29 @@ function addEvent(e, live){
   // La regla de Geotab ">65" ya no suena: llega con minutos de retraso y el aviso en vivo de 65 km/h de la Torre la reemplaza.
 }
 /* Qué alertas suenan (botón de notificaciones). Se recuerda en este equipo. */
-window.SND = {panico:true, falla:true, aviso:true};
+window.SND = {panico:true, falla:true, aviso:true, conductor:true};
 try{ Object.assign(window.SND, JSON.parse(localStorage.getItem("tc_sonidos")||"{}")); }catch(e){}
 function guardarSND(){ try{ localStorage.setItem("tc_sonidos", JSON.stringify(window.SND)); }catch(e){} }
-let actx; function beep(f,dur){
+let actx; function beep(f,dur,vol){
   // Dentro del centro de control el sonido sale por el televisor (un solo reproductor
   // que se despierta con cualquier toque en la pantalla).
-  try{ if(window.frameElement && window.parent && typeof window.parent.__sonidoTV === "function"){ window.parent.__sonidoTV(f,dur); return; } }catch(e){}
+  try{ if(window.frameElement && window.parent && typeof window.parent.__sonidoTV === "function"){ window.parent.__sonidoTV(f,dur,vol); return; } }catch(e){}
   try{ actx = actx || new AudioContext();
     if(actx.state === "suspended") actx.resume();   // el navegador lo crea en pausa hasta que alguien toque la pantalla
     const o=actx.createOscillator(), g=actx.createGain();
-    o.frequency.value=f; o.connect(g); g.connect(actx.destination); g.gain.value=.15; o.start(); o.stop(actx.currentTime+dur); }catch(e){}
+    o.frequency.value=f; o.connect(g); g.connect(actx.destination);
+    if(vol!=null){ const t0=actx.currentTime; g.gain.setValueAtTime(.0001,t0); g.gain.exponentialRampToValueAtTime(vol,t0+.06); g.gain.exponentialRampToValueAtTime(.0001,t0+dur); }
+    else g.gain.value=.15;
+    o.start(); o.stop(actx.currentTime+dur+.05); }catch(e){}
+}
+// Tono suave para alertas de conductor (bostezo, cinturón, celular…): dos notas bajas y cortas.
+// Si llegan varias juntas suena una sola vez cada 15 s.
+let ultSuave = 0;
+function sonidoSuave(forzar){
+  if(!forzar && (!S.sound || window.SND.conductor===false)) return;
+  if(!forzar && Date.now()-ultSuave < 15000) return;
+  ultSuave = Date.now();
+  beep(784,.55,.07); setTimeout(()=>beep(587,.75,.06), 280);
 }
 // Al primer toque se despierta el sonido (regla de los navegadores).
 ["pointerdown","touchstart","keydown"].forEach(ev=>document.addEventListener(ev, ()=>{ try{ if(actx && actx.state==="suspended") actx.resume(); }catch(e){} }, {capture:true, passive:true}));
@@ -4150,7 +4162,8 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
     var FILAS_SND = [
       ['panico', '🚨 Pánico', 'Sirena hasta atenderlo'],
       ['falla', '🔴 Exceso · 70 km/h', 'Pitido cada 20 s hasta atenderlo'],
-      ['aviso', '🟡 Prealerta · 68 km/h', 'Un pitido corto']
+      ['aviso', '🟡 Prealerta · 68 km/h', 'Un pitido corto'],
+      ['conductor', '🧍 Alertas de conductor', 'Tono suave: bostezo, cinturón, celular…']
     ];
     mNotif.innerHTML = '<div class="ln-t">Notificaciones<span>qué alertas suenan</span></div>' +
       FILAS_SND.map(function (f) {
@@ -4165,12 +4178,13 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
         b.classList.toggle('on', (b.getAttribute('data-v') === '1') === (snd[b.getAttribute('data-s')] !== false));
       });
       var gen = (typeof S !== 'undefined') ? !!S.sound : true;
-      var todos = snd.panico === false && snd.falla === false && snd.aviso === false;
+      var todos = snd.panico === false && snd.falla === false && snd.aviso === false && snd.conductor === false;
       bNotif.classList.toggle('mudo', !gen || todos);
       mNotif.querySelector('#lnGen').innerHTML = gen
-        ? '<button class="ln-b" id="lnProbar">▶ Probar sonido</button>'
+        ? '<button class="ln-b" id="lnProbar">▶ Probar sonido</button> <button class="ln-b" id="lnProbarS">▶ Probar tono suave</button>'
         : '<span>El sonido general está apagado.</span><button class="ln-b" id="lnPrender">🔔 Prender</button>';
       var bp = mNotif.querySelector('#lnProbar'); if (bp) bp.onclick = function (e) { e.stopPropagation(); try { beep(880, .25); setTimeout(function () { beep(1100, .3); }, 320); } catch (er) {} };
+      var bs2 = mNotif.querySelector('#lnProbarS'); if (bs2) bs2.onclick = function (e) { e.stopPropagation(); try { sonidoSuave(true); } catch (er) {} };
       var bo = mNotif.querySelector('#lnPrender'); if (bo) bo.onclick = function (e) { e.stopPropagation(); var bs = document.getElementById('bSound'); if (bs) bs.click(); pintarNotif(); };
     }
     mNotif.addEventListener('click', function (e) {
@@ -4299,6 +4313,7 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
     if (!(Date.now() - et < ventana)) return;
     if (e.ackd) return;
     try { if (typeof inCd === 'function' && !inCd(e.dev)) return; } catch (er) {}
+    if (e.kind === 'driver') { try { sonidoSuave(); } catch (er) {} }   // tono suave (28-dic-2026)
     if (e.kind === 'panic') {                             // un pánico repetido no se vuelve a animar en 1 min
       var k = 'p_' + e.dev;
       if (vistos[k] && Date.now() - vistos[k] < 60000) return;
