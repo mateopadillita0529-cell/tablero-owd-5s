@@ -2574,14 +2574,15 @@ let actx; function beep(f,dur,vol){
     else g.gain.value=.15;
     o.start(); o.stop(actx.currentTime+dur+.05); }catch(e){}
 }
-// Tono suave para alertas de conductor (bostezo, cinturón, celular…): dos notas bajas y cortas.
+// Sonido propio para alertas de conductor (bostezo, cinturón, celular…): "ding-dong" de timbre,
+// al mismo volumen que los demás pero distinto a los pitidos y la sirena (28-dic-2026).
 // Si llegan varias juntas suena una sola vez cada 15 s.
 let ultSuave = 0;
 function sonidoSuave(forzar){
   if(!forzar && (!S.sound || window.SND.conductor===false)) return;
   if(!forzar && Date.now()-ultSuave < 15000) return;
   ultSuave = Date.now();
-  beep(784,.55,.07); setTimeout(()=>beep(587,.75,.06), 280);
+  beep(784,.6,.3); setTimeout(()=>beep(523,.9,.3), 450);   // ding … dong
 }
 // Al primer toque se despierta el sonido (regla de los navegadores).
 ["pointerdown","touchstart","keydown"].forEach(ev=>document.addEventListener(ev, ()=>{ try{ if(actx && actx.state==="suspended") actx.resume(); }catch(e){} }, {capture:true, passive:true}));
@@ -4163,7 +4164,7 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
       ['panico', '🚨 Pánico', 'Sirena hasta atenderlo'],
       ['falla', '🔴 Exceso · 70 km/h', 'Pitido cada 20 s hasta atenderlo'],
       ['aviso', '🟡 Prealerta · 68 km/h', 'Un pitido corto'],
-      ['conductor', '🧍 Alertas de conductor', 'Tono suave: bostezo, cinturón, celular…']
+      ['conductor', '🧍 Alertas de conductor', 'Ding-dong: bostezo, cinturón, celular…']
     ];
     mNotif.innerHTML = '<div class="ln-t">Notificaciones<span>qué alertas suenan</span></div>' +
       FILAS_SND.map(function (f) {
@@ -4184,7 +4185,7 @@ document.body.insertAdjacentHTML("beforeend",'<div id="toast"></div>');
       mNotif.querySelector('#lnGen').innerHTML = tvOff
         ? '<span>🔇 El sonido del televisor está apagado desde el control. Préndelo en el control: pestaña Torre → "Sonido en el TV" → On.</span>'
         : gen
-        ? '<button class="ln-b" id="lnProbar">▶ Probar sonido</button> <button class="ln-b" id="lnProbarS">▶ Probar tono suave</button>'
+        ? '<button class="ln-b" id="lnProbar">▶ Probar sonido</button> <button class="ln-b" id="lnProbarS">▶ Probar ding-dong</button>'
         : '<span>El sonido general está apagado.</span><button class="ln-b" id="lnPrender">🔔 Prender</button>';
       var bp = mNotif.querySelector('#lnProbar'); if (bp) bp.onclick = function (e) { e.stopPropagation(); try { beep(880, .25); setTimeout(function () { beep(1100, .3); }, 320); } catch (er) {} };
       var bs2 = mNotif.querySelector('#lnProbarS'); if (bs2) bs2.onclick = function (e) { e.stopPropagation(); try { sonidoSuave(true); } catch (er) {} };
